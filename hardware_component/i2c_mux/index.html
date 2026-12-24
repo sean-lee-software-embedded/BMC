@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="I²C MUX in BMC: hardware topology, Linux logical buses, OpenBMC, MCTP and troubleshooting.">
+<title>I²C MUX | BMC & AI Server Knowledge</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f9;--ink:#18283c;--muted:#536477;--line:#dce4ee;--accent:#087a81;--blue:#234f9d;--paper:#fff;--code:#112538}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif}a{color:#12628d;text-decoration:none}a:hover{text-decoration:underline}header{background:#10283d;color:#fff;padding:18px 5vw}header a{color:#c2e8ed}header strong{letter-spacing:.015em}header small{display:block;color:#b7cadb}main{max-width:1240px;margin:auto;display:grid;grid-template-columns:235px minmax(0,1fr);gap:36px;padding:35px 24px 70px}nav{align-self:start;position:sticky;top:22px;font-size:14px}nav strong{display:block;margin:0 0 12px}nav a{display:block;padding:8px 10px;border-left:2px solid var(--line);color:var(--muted);line-height:1.45}nav a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}article{min-width:0}h1{font-size:clamp(2.1rem,5vw,3.6rem);line-height:1.14;margin:12px 0 12px;letter-spacing:-.035em}h2{font-size:1.55rem;line-height:1.35;margin:0 0 20px}h3{font-size:1.12rem;margin:24px 0 8px}p{margin:10px 0 16px}.lede{font-size:1.12rem;color:var(--muted)}.crumb{font-size:.85rem;color:var(--muted)}.meta{font-size:.82rem;color:var(--muted)}section{background:var(--paper);padding:28px;margin:25px 0;border:1px solid var(--line);border-radius:12px;scroll-margin-top:20px}figure{margin:20px 0;padding:16px;background:#f6f9fc;border:1px solid var(--line);border-radius:10px}figcaption{font-size:.84rem;color:var(--muted);margin-top:10px}svg{width:100%;height:auto;display:block}.callout{border-left:4px solid var(--accent);background:#e9f5f4;padding:13px 16px;border-radius:0 7px 7px 0}.warn{border-color:#c17d27;background:#fff4e1}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.94rem}th,td{text-align:left;padding:11px 12px;vertical-align:top;border-bottom:1px solid var(--line)}th{background:#edf3f8}code{font: .9em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:#e7eef4;padding:.1em .32em;border-radius:4px}pre{background:var(--code);color:#dbe8f4;border-radius:8px;padding:20px;overflow:auto;line-height:1.6}pre code{background:none;padding:0;color:inherit}.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.controls button,.quiz button{border:1px solid #a7b7c9;background:#fff;color:var(--ink);padding:11px;border-radius:6px;cursor:pointer;font:inherit;line-height:1.2}.controls button[aria-pressed=true]{background:#087a81;color:#fff;border-color:#087a81}.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;text-align:center}.bit{background:#e7edf3;padding:10px 3px;border-radius:5px;font-family:monospace}.bit.on{background:#087a81;color:white}.state{padding:14px;background:#10283d;color:white;border-radius:8px;margin-top:12px;font-family:monospace}.stack{display:grid;gap:8px;text-align:center}.layer{border:1px solid #cbd8e5;border-radius:7px;padding:10px;background:#f2f6fa}.layer b{display:block}.layer small{color:var(--muted)}.layer.hw{background:#e6f5f1;border-color:#8fccc0}.layer.mux{background:#fff2df;border-color:#e3c38e}.arrow{line-height:1.1;color:var(--muted)}details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:600;cursor:pointer}footer{color:var(--muted);font-size:.85rem;padding:15px 0}.checklist li{margin-bottom:7px}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #e4a731;outline-offset:3px}@media(max-width:770px){main{display:block;padding:20px 14px}nav{position:static;background:white;padding:12px;border-radius:8px;display:flex;flex-wrap:wrap;gap:4px}nav strong{width:100%;margin:0}nav a{border:0;background:#edf3f8;border-radius:4px;padding:5px 8px}section{padding:19px}figure{padding:8px}}@media print{nav,header,.controls{display:none}main{display:block;padding:0}section{break-inside:avoid;border:0;padding:10px}body{background:white;font-size:12px}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<header><strong><a href="../../index.html">BMC &amp; AI Server Knowledge</a></strong><small>Hardware Components / I²C MUX</small></header>
+<main>
+<nav aria-label="章節導覽"><strong>本篇內容</strong><a href="#fundamentals">01 硬體原理</a><a href="#switching">02 Channel Switching</a><a href="#topology">03 Server 拓樸</a><a href="#linux">04 Linux 架構</a><a href="#dts">05 Device Tree</a><a href="#debug">06 Debug 實例</a><a href="#openbmc">07 OpenBMC Data Flow</a><a href="#mctp">08 MCTP / PLDM</a><a href="#review">09 Design Review</a><a href="#quiz">10 自我測驗</a><a href="#sources">參考資料</a></nav>
+<article>
+<div class="crumb">Hardware Component / I²C MUX</div>
+<h1>I²C MUX in BMC</h1>
+<p class="lede">從 SDA / SCL 硬體切換到 Linux Logical I²C Bus，理解 Server BMC 如何管理大量具有相同 Slave Address 的裝置。</p>
+<p class="meta">適合：BMC Firmware RD、Platform Porting、Hardware / Firmware Design Review · 2026-12-24</p>
+<div class="callout"><strong>核心觀念：</strong>MUX 只是 SDA/SCL 的切換開關；Linux 把每一個 Channel 抽象成 Logical I²C Adapter。這不是增加新的實體 Controller。</div>
+<section id="fundamentals"><h2>01 / 硬體原理與 Address Conflict</h2>
+<p>I²C MUX（Multiplexer）在 Upstream Controller 與 Downstream devices 之間切換實體訊號。以 PCA9548A / TCA9548A 為例，有 8 個雙向 Channel，通常透過 A0–A2 決定 7-bit Address（0x70–0x77）。Control Register 決定哪些 Channel 接通。PCA9546A 則有 4 個 Channel。</p>
+<figure><svg viewBox="0 0 740 320" role="img" aria-label="沒有 MUX 時四顆 EEPROM 地址相同；加入 MUX 後可獨立存取">
+<defs><style>.n{font:16px system-ui;fill:#18283c}.s{font:13px system-ui;fill:#536477}.bad{stroke:#bb4545;fill:#fff0f0}.good{stroke:#087a81;fill:#e5f4f2}.b{stroke:#234f9d;fill:#eaf0fc}.m{stroke:#c17d27;fill:#fff4e1}.w{stroke:#8a9aad;stroke-width:2;fill:none}</style></defs>
+<text x="172" y="22" class="n" text-anchor="middle">沒有 MUX</text><text x="550" y="22" class="n" text-anchor="middle">加入 MUX</text>
+<rect x="98" y="40" width="148" height="42" rx="6" class="b"/><text x="172" y="66" text-anchor="middle" class="n">BMC I²C</text>
+<path d="M172 82V128M40 128H304M40 128V174M128 128V174M216 128V174M304 128V174" class="w"/>
+<g text-anchor="middle" class="n"><rect x="7" y="174" width="66" height="70" rx="5" class="bad"/><rect x="95" y="174" width="66" height="70" rx="5" class="bad"/><rect x="183" y="174" width="66" height="70" rx="5" class="bad"/><rect x="271" y="174" width="66" height="70" rx="5" class="bad"/><text x="40" y="198">NIC 0</text><text x="128" y="198">NIC 1</text><text x="216" y="198">NIC 2</text><text x="304" y="198">NIC 3</text><text x="40" y="223">0x50</text><text x="128" y="223">0x50</text><text x="216" y="223">0x50</text><text x="304" y="223">0x50</text></g>
+<text x="172" y="273" fill="#a12d36" text-anchor="middle" font-size="15">Address Conflict</text><line x1="367" y1="30" x2="367" y2="285" stroke="#dce4ee"/>
+<rect x="470" y="40" width="160" height="42" rx="6" class="b"/><text x="550" y="66" text-anchor="middle" class="n">BMC I²C</text><path d="M550 82V105" stroke="#087a81" stroke-width="3"/>
+<rect x="470" y="105" width="160" height="48" rx="6" class="m"/><text x="550" y="134" text-anchor="middle" class="n">MUX 0x70</text>
+<path d="M495 153V164H418V205 M532 153V176H506V205 M568 153V176H594V205 M605 153V164H682V205" class="w" stroke-dasharray="5 4"/>
+<path d="M568 153V176H594V205" stroke="#087a81" stroke-width="4" fill="none"/>
+<g class="n" text-anchor="middle"><rect x="385" y="205" width="66" height="57" rx="5" fill="#eef1f5" stroke="#adbac7"/><rect x="473" y="205" width="66" height="57" rx="5" fill="#eef1f5" stroke="#adbac7"/><rect x="561" y="205" width="66" height="57" rx="5" class="good"/><rect x="649" y="205" width="66" height="57" rx="5" fill="#eef1f5" stroke="#adbac7"/><text x="418" y="226">NIC 0</text><text x="506" y="226">NIC 1</text><text x="594" y="226">NIC 2</text><text x="682" y="226">NIC 3</text><text x="418" y="247">0x50</text><text x="506" y="247">0x50</text><text x="594" y="247">0x50</text><text x="682" y="247">0x50</text><text x="418" y="198" class="s">CH 0</text><text x="506" y="198" class="s">CH 1</text><text x="594" y="198" class="s">CH 2</text><text x="682" y="198" class="s">CH 3</text></g><text x="550" y="290" fill="#087a81" text-anchor="middle" font-size="15">Only CH 2 connected</text></svg><figcaption>相同位址的裝置必須位於相互隔離的路徑；若同時接通，仍可能發生衝突。</figcaption></figure>
+<div class="tablewrap"><table><thead><tr><th>目的</th><th>說明</th></tr></thead><tbody><tr><td>Address Isolation</td><td>隔離相同的 Slave Address。</td></tr><tr><td>Bus Expansion</td><td>增加可獨立選擇的下游 Bus。</td></tr><tr><td>Fault Isolation</td><td>斷開故障的下游 SDA/SCL；若 Bus 已卡死，可能需硬體 RESET。</td></tr><tr><td>Capacitance / voltage</td><td>減少同時連接的負載；支援電壓轉換的型號可連接不同電壓域，需確認 Pull-up 與資料表條件。</td></tr><tr><td>Modularity</td><td>隔離 Mainboard、NIC、Backplane 等。MUX 本身不等於完整 Hot-plug protection。</td></tr></tbody></table></div>
+</section>
+<section id="switching"><h2>02 / Channel Switching 實作</h2><p>8-bit Control Register 的 bit 0–7 對應 CH 0–7。例如 CH 2 = 0x04；0x00 代表全部斷開。硬體 switch 可同時接通多個 bit，但 Linux PCA954x Driver 通常一次選擇一個 Channel。</p>
+<figure><svg id="muxDiagram" viewBox="0 0 680 310" role="img" aria-label="互動式八通道 I²C MUX"><rect x="15" y="124" width="130" height="60" rx="8" fill="#eaf0fc" stroke="#234f9d"/><text x="80" y="148" text-anchor="middle" class="n">AST2600</text><text x="80" y="171" text-anchor="middle" class="s">i2c-6</text><path d="M145 150H220" stroke="#087a81" stroke-width="4"/><text x="183" y="140" text-anchor="middle" class="s">SDA/SCL</text><rect x="220" y="8" width="190" height="294" rx="8" fill="#fff4e1" stroke="#c17d27"/><text x="315" y="32" text-anchor="middle" class="n">PCA9548A · 0x70</text><g id="paths"></g></svg><figcaption>點選 Channel，模擬硬體路徑變化。</figcaption></figure>
+<div id="channels" class="controls" aria-label="選擇 Channel"></div><div id="bits" class="bits" aria-label="Control Register bits"></div><div id="reg" class="state" role="status" aria-live="polite">CH 2 · 0x04 · 00000100</div>
+<noscript><p>範例：CH0 = 0x01，CH1 = 0x02，CH2 = 0x04，CH3 = 0x08，CH4 = 0x10，CH5 = 0x20，CH6 = 0x40，CH7 = 0x80。</p></noscript>
+<p>一次讀取 EEPROM 的硬體流程：先向 0x70 寫入 Channel mask，再向 0x50 發出 EEPROM Transaction。若要在 idle 關閉 Channel，還需要寫入 0x00（由 Driver 的 idle policy 處理）。</p>
+</section>
+<section id="topology"><h2>03 / Server 與 Cascaded MUX 拓樸</h2><p>DC-SCM 上的 BMC Controller 可透過 HPM（Host Processor Module）連接 PSU、VR、NIC、GPU、Backplane 等。下圖是概念範例，不代表任何商用主機板的實際接線。</p>
+<figure><svg viewBox="0 0 720 276" role="img" aria-label="BMC、兩層 MUX 與 GPU EEPROM"><rect x="260" y="8" width="200" height="42" rx="6" class="b"/><text x="360" y="34" class="n" text-anchor="middle">AST2600 / i2c-6</text><path d="M360 50V65" class="w"/><rect x="265" y="65" width="190" height="44" rx="6" class="m"/><text x="360" y="92" class="n" text-anchor="middle">L1 MUX 0x70</text><path d="M360 109V130H185V153 M360 130H535V153" class="w"/><text x="192" y="146" class="s">CH 0</text><text x="542" y="146" class="s">CH 1</text><rect x="92" y="153" width="186" height="42" rx="6" class="m"/><rect x="442" y="153" width="186" height="42" rx="6" class="m"/><text x="185" y="180" text-anchor="middle" class="n">L2 MUX 0x71</text><text x="535" y="180" text-anchor="middle" class="n">L2 MUX 0x71</text><path d="M185 195V207H95V221 M185 207H275V221 M535 195V207H445V221 M535 207H625V221" class="w"/><g class="n" text-anchor="middle"><rect x="34" y="221" width="122" height="49" rx="5" class="good"/><rect x="214" y="221" width="122" height="49" rx="5" class="good"/><rect x="384" y="221" width="122" height="49" rx="5" class="good"/><rect x="564" y="221" width="122" height="49" rx="5" class="good"/><text x="95" y="241">GPU 0 FRU</text><text x="275" y="241">GPU 1 FRU</text><text x="445" y="241">GPU 2 FRU</text><text x="625" y="241">GPU 3 FRU</text><text x="95" y="259" class="s">0x50</text><text x="275" y="259" class="s">0x50</text><text x="445" y="259" class="s">0x50</text><text x="625" y="259" class="s">0x50</text></g></svg><figcaption>L1 CH 1 → L2 CH 1 → GPU 3 FRU。下游 L2 MUX 可重複使用相同 address，但不能同時接通衝突路徑。</figcaption></figure>
+<p>兩級 8-channel MUX（一顆 L1、八顆 L2）可形成 64 個末端 Channel，但仍共用一個 Root Controller；頻寬、延遲、Bus Locking 和電氣條件必須一起評估。</p>
+<div class="tablewrap"><table><thead><tr><th>典型裝置</th><th>Protocol / 管理資料</th></tr></thead><tbody><tr><td>FRU EEPROM</td><td>I²C / FRU Inventory</td></tr><tr><td>Temperature Sensor</td><td>I²C / SMBus</td></tr><tr><td>PSU、VR</td><td>PMBus</td></tr><tr><td>NIC、DPU</td><td>FRU、MCTP / PLDM（依裝置能力）</td></tr><tr><td>NVMe</td><td>NVMe-MI over SMBus/MCTP（依平台）</td></tr><tr><td>CPLD、Fan Controller</td><td>Register access、PWM/RPM（依硬體設計）</td></tr></tbody></table></div></section>
+<section id="linux"><h2>04 / Linux I²C Adapter Tree</h2><div class="stack"><div class="layer"><b>Userspace Application</b><small>FruDevice / dbus-sensors / i2c-tools</small></div><span class="arrow">↓</span><div class="layer"><b>I²C Client Driver / i2c-dev</b><small>at24 / lm75 / PMBus</small></div><span class="arrow">↓</span><div class="layer"><b>Logical I²C Adapter</b><small>/dev/i2c-22</small></div><span class="arrow">↓</span><div class="layer mux"><b>I²C MUX Core + PCA954x Driver</b><small>Select → Transfer → Deselect (idle policy)</small></div><span class="arrow">↓</span><div class="layer"><b>ASPEED I²C Controller Driver</b><small>Root Adapter / i2c-6</small></div><span class="arrow">↓</span><div class="layer hw"><b>Hardware</b> AST2600 → PCA9548A (0x70) → CH 2 → EEPROM (0x50)</div></div>
+<p>Kernel Driver Probe 時透過 <code>i2c_mux_add_adapter()</code> 建立各 Channel 的 child adapter。Application 存取對應 adapter，Kernel 自動選擇路徑。PCA954x 屬於 parent-locked MUX：選擇與交易流程需要保護父 Adapter；並非多條獨立實體 Bus。</p>
+<div class="tablewrap"><table><thead><tr><th>Parent</th><th>MUX</th><th>Channel</th><th>Logical Bus</th><th>Device</th></tr></thead><tbody><tr><td>i2c-6</td><td>0x70</td><td>0</td><td>i2c-20</td><td>20-0050</td></tr><tr><td>i2c-6</td><td>0x70</td><td>1</td><td>i2c-21</td><td>21-0050</td></tr><tr><td>i2c-6</td><td>0x70</td><td>2</td><td>i2c-22</td><td>22-0050</td></tr><tr><td>i2c-6</td><td>0x70</td><td>3</td><td>i2c-23</td><td>23-0050</td></tr></tbody></table></div>
+<p class="meta">Logical Bus Number 為示例，實際依 Device Tree aliases / kernel allocation。</p></section>
+<section id="dts"><h2>05 / Device Tree — Platform Porting</h2><pre><code>&amp;i2c6 {
+    status = "okay";
+    bus-frequency = &lt;100000&gt;;
+
+    i2c-mux@70 {
+        compatible = "nxp,pca9548";
+        reg = &lt;0x70&gt;;
+        #address-cells = &lt;1&gt;;
+        #size-cells = &lt;0&gt;;
+        i2c-mux-idle-disconnect;
+
+        i2c@0 {
+            reg = &lt;0&gt;;
+            #address-cells = &lt;1&gt;;
+            #size-cells = &lt;0&gt;;
+
+            eeprom@50 {
+                compatible = "atmel,24c02";
+                reg = &lt;0x50&gt;;
+            };
+        };
+        i2c@1 {
+            reg = &lt;1&gt;;
+            #address-cells = &lt;1&gt;;
+            #size-cells = &lt;0&gt;;
+
+            eeprom@50 {
+                compatible = "atmel,24c02";
+                reg = &lt;0x50&gt;;
+            };
+        };
+    };
+};</code></pre>
+<p><code>i2c@0</code> 表示 Channel 0，不是 /dev/i2c-0。<code>i2c-mux-idle-disconnect</code> 讓 Driver 在交易後斷開所有 Channel；若 <code>idle-state</code> 同時設定，後者優先。若需要固定 Bus Number，可使用適當的 DTS aliases。以上 DTS 僅示範兩個 Channel 的裝置設定，其他 channel 仍可能由 driver 建立 child adapter。</p>
+<div class="callout warn">不要直接將本段複製到量產平台：確認 SoC DTS label、MUX 型號、EEPROM 型號、Address、RESET GPIO，以及 MCTP 的需求。</div></section>
+<section id="debug"><h2>06 / OpenBMC CLI Debug Walkthrough</h2><h3>列出 I²C Adapters（不掃描裝置）</h3><pre><code>i2cdetect -l
+# 示例
+i2c-6   i2c  ASPEED I2C Adapter       I2C adapter
+i2c-20  i2c  i2c-6-mux (chan_id 0)   I2C adapter
+i2c-21  i2c  i2c-6-mux (chan_id 1)   I2C adapter
+i2c-22  i2c  i2c-6-mux (chan_id 2)   I2C adapter</code></pre>
+<h3>確認 MUX Address 和 Channel Mapping</h3><pre><code>ls -l /sys/bus/i2c/devices/6-0070/channel-*
+# channel-0 -&gt; ../i2c-20
+# channel-1 -&gt; ../i2c-21
+# channel-2 -&gt; ../i2c-22
+
+readlink /sys/bus/i2c/devices/i2c-22/mux_device
+# ../6-0070
+
+readlink /sys/bus/i2c/devices/i2c-22/device
+# parent bus i2c-6</code></pre>
+<h3>確認 Device 和 Kernel Driver</h3><pre><code>ls /sys/bus/i2c/devices/22-0050/
+readlink /sys/bus/i2c/devices/22-0050/driver
+dmesg | grep -Ei 'pca954|i2c|mux'
+
+# 若 EEPROM 由 at24 註冊且提供 eeprom sysfs:
+hexdump -C /sys/bus/i2c/devices/22-0050/eeprom</code></pre>
+<div class="callout warn">先從 sysfs 與 dmesg 讀取現況。不要在運作中的 BMC 任意使用 i2cset -f 去改 MUX register；避免與 Kernel Driver、Sensor Polling、PMBus 或 MCTP 競爭。i2cdetect 掃描裝置也可能有 side effects，需先確認目標裝置可安全探測。</div></section>
+<section id="openbmc"><h2>07 / OpenBMC — 從 Sensor 到 Redfish</h2><div class="stack"><div class="layer"><b>Redfish / IPMI / WebUI</b><small>管理介面（各自的 service/backend）</small></div><span class="arrow">↑</span><div class="layer"><b>D-Bus Sensor Object</b><small>xyz.openbmc_project.Sensor.Value</small></div><span class="arrow">↑</span><div class="layer"><b>dbus-sensors</b><small>HwmonTempSensor · Entity Manager Configuration</small></div><span class="arrow">↑</span><div class="layer"><b>Linux hwmon + lm75 Driver</b><small>/sys/class/hwmon/hwmonX/temp1_input</small></div><span class="arrow">↑</span><div class="layer mux"><b>Logical i2c-22 → MUX 0x70 CH 2</b><small>Kernel route selection</small></div><span class="arrow">↑</span><div class="layer hw"><b>Physical i2c-6 → TMP75 Sensor</b><small>Address 0x48</small></div></div>
+<pre><code>{
+  "Name": "NIC_Temp",
+  "Type": "TMP75",
+  "Bus": 22,
+  "Address": 72
+}</code></pre><p>Entity Manager 的配置範例，Bus 22 是 logical bus；72（decimal）即 0x48。實際 Exposes schema、driver binding 與動態建置方式依 OpenBMC 版本及平台而異。EEPROM / FRU 和 MCTP endpoint 通常會走不同的服務路徑。</p></section>
+<section id="mctp"><h2>08 / MCTP over SMBus / PLDM</h2><p>MUX 不理解 EID、PLDM Command 或 MCTP Message Type；它只處理物理線路。相較於一般 EEPROM transaction，MCTP 需維持雙向訊息路徑，並處理 response 與任意時間到達的 endpoint-initiated message。</p><div class="stack"><div class="layer"><b>PLDM Type 2 / Type 5</b><small>Monitoring / Firmware Update</small></div><span class="arrow">↓</span><div class="layer"><b>MCTP Network</b><small>Destination EID + Route</small></div><span class="arrow">↓</span><div class="layer"><b>MCTP over SMBus / I²C Binding</b><small>Linux mctp-i2c netdevice + root controller client</small></div><span class="arrow">↓</span><div class="layer mux"><b>I²C MUX → Selected Branch</b></div><span class="arrow">↕</span><div class="layer hw"><b>NIC MCTP Endpoint</b><small>EID / physical I²C address are separate concepts</small></div></div><p>Linux <code>mctp-i2c.c</code> 要求 <code>mctp-i2c-controller</code> client 位於 root adapter，可透過 <code>mctp-controller</code> property 將適當子 adapter 加入。Driver 的 flow / locking 與接收路徑必須配合拓樸。</p><div class="callout warn">若下游 endpoint 主動發送訊息，但該 Channel 沒有接通，BMC 可能收不到。不要假定一般 FRU 的 idle-disconnect policy 就適合所有 MCTP 場景。PLDM 本身亦可走 PCIe VDM 等其他 MCTP binding，不一定走 I²C MUX。</div></section>
+<section id="review"><h2>09 / Troubleshooting 與 Design Review</h2><div class="tablewrap"><table><thead><tr><th>現象</th><th>優先檢查</th></tr></thead><tbody><tr><td>所有下游 Bus 消失</td><td>MUX power、reset、address、DTS、probe log</td></tr><tr><td>單一 FRU 找不到</td><td>Channel mapping、power rail、address、driver</td></tr><tr><td>Bus number 改變</td><td>DTS aliases、probe order、logical bus mapping</td></tr><tr><td>SDA/SCL stuck low</td><td>故障 Channel、pull-up、RESET、bus recovery path</td></tr><tr><td>Sensor timeout / polling slow</td><td>共享 root bus、傳輸速度、branch switching、電氣條件</td></tr><tr><td>MCTP response timeout</td><td>Channel state、endpoint routing、flow locking、receive path</td></tr><tr><td>Hot-plug 問題</td><td>Power sequence、hot-plug protection、隔離與 recovery</td></tr></tbody></table></div>
+<h3>Review Checklist</h3><ul class="checklist"><li>Physical controller、MUX part number、7-bit address、Channel map</li><li>各裝置 address、bus frequency、capacitance、pull-up、voltage domain</li><li>RESET GPIO / CPLD ownership、power sequencing、hot-plug design</li><li>Logical bus mapping、DTS aliases、idle policy、bus recovery</li><li>MCTP 通訊與 endpoint-initiated event、sensor polling、並行壓力測試</li></ul></section>
+<section id="quiz"><h2>10 / 自我測驗</h2><details><summary>兩個 FRU EEPROM 的地址都是 0x50，能否共用同一個 MUX？</summary><p>可以，放在不同 Channel 且不要同時接通衝突路徑。</p></details><details><summary>8-channel MUX 會產生八個獨立實體 I²C Controller 嗎？</summary><p>不會。Linux 建立八個 logical adapter，但實體傳輸仍由 root Controller 執行。</p></details><details><summary>CH 5 的控制值是多少？</summary><p>1 &lt;&lt; 5 = 0x20 = 00100000。</p></details><details><summary>Application 讀取 /dev/i2c-22 前是否需要自行 i2cset MUX？</summary><p>不需要。當 logical adapter 已正確建立，Kernel 會負責 MUX 選擇。</p></details><details><summary>為什麼 MCTP endpoint 在 idle-disconnect 時可能收不到非同步訊息？</summary><p>下游 branch 斷開時，實體 SDA/SCL 路徑不存在；需要依 endpoint 行為、binding / driver flow 和拓樸規劃。</p></details></section>
+<section id="sources"><h2>官方文件與延伸閱讀</h2><ol><li><a href="https://www.ti.com/lit/ds/symlink/tca9548a.pdf">TI TCA9548A Datasheet</a> — register、reset、voltage levels。</li><li><a href="https://docs.kernel.org/i2c/i2c-sysfs.html">Linux I²C Sysfs</a> — logical bus mapping、channel symlinks。</li><li><a href="https://docs.kernel.org/i2c/i2c-topology.html">Linux I²C MUX and Complex Topologies</a> — adapter tree 與 locking。</li><li><a href="https://github.com/torvalds/linux/blob/master/drivers/i2c/muxes/i2c-mux-pca954x.c">PCA954x Driver</a> / <a href="https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/i2c/i2c-mux-pca954x.yaml">Device Tree Binding</a>。</li><li><a href="https://github.com/torvalds/linux/blob/master/drivers/net/mctp/mctp-i2c.c">Linux MCTP I²C Driver</a>。</li><li><a href="https://github.com/openbmc/dbus-sensors">OpenBMC dbus-sensors</a> / <a href="https://github.com/openbmc/entity-manager">Entity Manager</a>。</li></ol><p class="meta">所有硬體圖、Bus Number、Address mapping、DTS 和 CLI output 均為教學示意；未使用公司內部 schematic 或平台配置。</p></section>
+<footer><a href="../../index.html">← Knowledge Index</a> · I²C MUX / Hardware Component</footer>
+</article></main>
+<script>
+const channels=document.querySelector('#channels'),bits=document.querySelector('#bits'),paths=document.querySelector('#paths'),reg=document.querySelector('#reg');
+const ns='http://www.w3.org/2000/svg';
+function shape(tag,attrs,txt){let e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(txt)e.textContent=txt;return e;}
+function select(c){
+ for(const b of channels.children)b.setAttribute('aria-pressed',String(Number(b.dataset.ch)===c));
+ bits.replaceChildren();for(let i=7;i>=0;i--){const b=document.createElement('div');b.className='bit'+(i===c?' on':'');b.textContent='B'+i+': '+(i===c?1:0);bits.append(b)}
+ paths.replaceChildren();
+ for(let i=0;i<8;i++){const y=54+i*32,active=i===c;
+ paths.append(shape('path',{d:'M220 150 H245 V'+y+' H410 H485',stroke:active?'#087a81':'#a7b7c9','stroke-width':active?4:1.5,'stroke-dasharray':active?'none':'5 4',fill:'none'}),
+ shape('text',{x:377,y:y-5,'text-anchor':'end',class:'s'},'CH '+i),
+ shape('rect',{x:485,y:y-13,width:178,height:26,rx:5,fill:active?'#e5f4f2':'#eef1f5',stroke:active?'#087a81':'#a7b7c9'}),
+ shape('text',{x:574,y:y+5,'text-anchor':'middle',class:'s'},'FRU '+i+' · 0x50'))}
+ reg.textContent='CH '+c+' connected  |  0x'+(1<<c).toString(16).toUpperCase().padStart(2,'0')+'  |  '+(1<<c).toString(2).padStart(8,'0');
+}
+for(let i=0;i<8;i++){let b=document.createElement('button');b.textContent='CH '+i;b.dataset.ch=i;b.type='button';b.addEventListener('click',()=>select(i));channels.append(b)}select(2);
+</script></body></html>
