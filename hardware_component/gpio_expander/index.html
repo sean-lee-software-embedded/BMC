@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="GPIO Expander in BMC: PCA9535 registers, interrupt, Linux GPIO, OpenBMC and platform debugging."><title>GPIO Expander | BMC &amp; AI Server Knowledge</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f9;--ink:#18283c;--muted:#536477;--line:#dce4ee;--accent:#087a81;--blue:#234f9d;--paper:#fff;--code:#112538}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif}a{color:#12628d;text-decoration:none}a:hover{text-decoration:underline}header{background:#10283d;color:#fff;padding:18px 5vw}header a{color:#c2e8ed}header strong{letter-spacing:.015em}header small{display:block;color:#b7cadb}main{max-width:1240px;margin:auto;display:grid;grid-template-columns:235px minmax(0,1fr);gap:36px;padding:35px 24px 70px}nav{align-self:start;position:sticky;top:22px;font-size:14px}nav strong{display:block;margin:0 0 12px}nav a{display:block;padding:8px 10px;border-left:2px solid var(--line);color:var(--muted);line-height:1.45}nav a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}article{min-width:0}h1{font-size:clamp(2.1rem,5vw,3.6rem);line-height:1.14;margin:12px 0 12px;letter-spacing:-.035em}h2{font-size:1.55rem;line-height:1.35;margin:0 0 20px}h3{font-size:1.12rem;margin:24px 0 8px}p{margin:10px 0 16px}.lede{font-size:1.12rem;color:var(--muted)}.crumb{font-size:.85rem;color:var(--muted)}.meta{font-size:.82rem;color:var(--muted)}section{background:var(--paper);padding:28px;margin:25px 0;border:1px solid var(--line);border-radius:12px;scroll-margin-top:20px}figure{margin:20px 0;padding:16px;background:#f6f9fc;border:1px solid var(--line);border-radius:10px}figcaption{font-size:.84rem;color:var(--muted);margin-top:10px}svg{width:100%;height:auto;display:block}.callout{border-left:4px solid var(--accent);background:#e9f5f4;padding:13px 16px;border-radius:0 7px 7px 0}.warn{border-color:#c17d27;background:#fff4e1}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.94rem}th,td{text-align:left;padding:11px 12px;vertical-align:top;border-bottom:1px solid var(--line)}th{background:#edf3f8}code{font: .9em/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:#e7eef4;padding:.1em .32em;border-radius:4px}pre{background:var(--code);color:#dbe8f4;border-radius:8px;padding:20px;overflow:auto;line-height:1.6}pre code{background:none;padding:0;color:inherit}.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.controls button,.quiz button{border:1px solid #a7b7c9;background:#fff;color:var(--ink);padding:11px;border-radius:6px;cursor:pointer;font:inherit;line-height:1.2}.controls button[aria-pressed=true]{background:#087a81;color:#fff;border-color:#087a81}.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;text-align:center}.bit{background:#e7edf3;padding:10px 3px;border-radius:5px;font-family:monospace}.bit.on{background:#087a81;color:white}.state{padding:14px;background:#10283d;color:white;border-radius:8px;margin-top:12px;font-family:monospace}.stack{display:grid;gap:8px;text-align:center}.layer{border:1px solid #cbd8e5;border-radius:7px;padding:10px;background:#f2f6fa}.layer b{display:block}.layer small{color:var(--muted)}.layer.hw{background:#e6f5f1;border-color:#8fccc0}.layer.mux{background:#fff2df;border-color:#e3c38e}.arrow{line-height:1.1;color:var(--muted)}details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:600;cursor:pointer}footer{color:var(--muted);font-size:.85rem;padding:15px 0}.checklist li{margin-bottom:7px}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #e4a731;outline-offset:3px}@media(max-width:770px){main{display:block;padding:20px 14px}nav{position:static;background:white;padding:12px;border-radius:8px;display:flex;flex-wrap:wrap;gap:4px}nav strong{width:100%;margin:0}nav a{border:0;background:#edf3f8;border-radius:4px;padding:5px 8px}section{padding:19px}figure{padding:8px}}@media print{nav,header,.controls{display:none}main{display:block;padding:0}section{break-inside:avoid;border:0;padding:10px}body{background:white;font-size:12px}pre{white-space:pre-wrap}}
+
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.portgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.portcard{border:1px solid var(--line);padding:14px;border-radius:8px;background:white}.portcard h3{margin:0 0 8px}.pinlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pinlist span{padding:5px 6px;background:#e6f5f1;border-radius:4px;font:12px/1.5 monospace;overflow-wrap:anywhere}.pinlist.output span{background:#eaf0fc}.bus{margin:6px auto;text-align:center;font:13px/1.5 monospace;color:var(--muted)}.bus:before,.bus:after{content:"";display:block;height:14px;width:2px;margin:auto;background:var(--accent)}.bits button{font:inherit;font-weight:700;border:1px solid #a7b7c9;cursor:pointer;width:100%;min-height:42px;padding:5px 0;border-radius:5px}.bits button[aria-pressed=true]{background:var(--accent);color:white}.bits button:disabled{cursor:default;opacity:.55}.bits label{display:block;font-size:11px;color:var(--muted)}.experiment{border:1px solid var(--line);padding:15px;border-radius:8px;background:#f6f9fc}.experiment .bits{margin:6px 0 14px}.experiment h3{margin:15px 0 5px}.experiment p{font-size:.9rem;margin:5px 0}.experiment select{font:inherit;padding:6px;border:1px solid #a7b7c9;border-radius:5px;background:white;color:var(--ink)}.experiment .controls{grid-template-columns:repeat(2,1fr)}.irqrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.irqrow .layer{padding:14px}.irqflag{color:#9b2c2c;font-weight:700}.quiz details p{margin:8px 0}.tag{display:inline-block;border-radius:4px;padding:1px 6px;background:#eaf0fc;color:#234f9d;font-size:.78rem;font-weight:600}.wide{grid-column:1/-1}@media(max-width:540px){.cols,.portgrid{grid-template-columns:1fr}.bits{gap:3px}.bits label{font-size:9px}.experiment{padding:9px}}@media print{.experiment button{border:1px solid #bbb}}
+</style></head><body>
+<header><strong><a href="../../index.html">BMC &amp; AI Server Knowledge</a></strong><small>Hardware Components / GPIO Expander</small></header><main><nav aria-label="章節導覽"><strong>本篇內容</strong><a href="#fundamentals">01 硬體原理</a><a href="#registers">02 Register與互動實驗</a><a href="#topology">03 AI Server拓樸</a><a href="#irq">04 Interrupt機制</a><a href="#linux">05 Linux / OpenBMC架構</a><a href="#dts">06 Device Tree</a><a href="#debug">07 CLI與Debug</a><a href="#events">08 Presence至Redfish</a><a href="#review">09 Design Review</a><a href="#quiz">10 自我測驗</a><a href="#sources">參考資料</a></nav><article>
+<div class="crumb">Hardware Component / GPIO Expander</div><h1>GPIO Expander in BMC</h1><p class="lede">從I²C Register、GPIO Pin、INT_N到Linux gpiochip與OpenBMC Service，理解AI Server如何擴充及監控硬體訊號。</p><p class="meta">適合：BMC Firmware RD、Platform Porting、Hardware / Firmware Design Review · 2026-12-24</p>
+<div class="callout"><strong>核心觀念：</strong>GPIO Expander將I²C或SPI交易轉換為多個數位輸入與輸出腳位。它不是I²C MUX，也無法取代CPLD的硬體時序邏輯。</div>
+<section id="fundamentals"><h2>01 / 硬體原理</h2><p>BMC SoC原生GPIO數量有限，但GPU、NIC、PSU、NVMe SSD、Fan及電源控制都需要數位訊號。PCA9535這類16-bit I²C GPIO Expander以兩條通訊線SCL與SDA，搭配供電、接地及必要的Pull-up，增加16個GPIO。若需要事件通知，另可將INT_N接到BMC原生GPIO。</p>
+<figure><div class="layer"><b>BMC SoC · AST2600 / AST2700</b><small>I²C Controller</small></div><div class="bus">SCL / SDA</div><div class="layer hw"><b>PCA9535 · 0x20</b><small>Register Decoder · 16 GPIO Pins · 2 × 8-bit Port</small></div><div class="bus">Physical GPIO Signals</div><div class="portgrid"><div class="portcard"><h3>Input</h3><div class="pinlist"><span>GPU_PRESENT_N</span><span>NIC_PRESENT_N</span><span>PSU_PRESENT_N</span><span>PWR_GOOD</span></div></div><div class="portcard"><h3>Output</h3><div class="pinlist output"><span>FAULT_LED</span><span>LOCATE_LED</span><span>SSD_RESET_N</span><span>PWR_EN</span></div></div></div><figcaption>假想硬體配置。實際Reset與Power Enable可能由CPLD控制，不應任意修改。</figcaption></figure>
+<div class="tablewrap"><table><thead><tr><th>IC</th><th>GPIO數量</th><th>Interface</th></tr></thead><tbody><tr><td>PCA9554</td><td>8</td><td>I²C</td></tr><tr><td>PCA9535 / PCA9555 / TCA9539</td><td>16</td><td>I²C</td></tr><tr><td>TCA6424</td><td>24</td><td>I²C</td></tr><tr><td>MCP23017</td><td>16</td><td>I²C</td></tr><tr><td>MCP23S17</td><td>16</td><td>SPI</td></tr></tbody></table></div>
+<h3>與I²C MUX、Native GPIO及CPLD的差異</h3><div class="tablewrap"><table><thead><tr><th>項目</th><th>Native GPIO</th><th>I²C MUX</th><th>GPIO Expander</th><th>CPLD</th></tr></thead><tbody><tr><td>功能</td><td>直接控制Pin</td><td>切換Bus</td><td>增加GPIO</td><td>可程式化邏輯</td></tr><tr><td>Interface</td><td>MMIO</td><td>I²C → I²C</td><td>I²C → GPIO</td><td>依設計</td></tr><tr><td>Linux</td><td>gpiochip</td><td>i2c adapter</td><td>gpiochip</td><td>依Driver</td></tr><tr><td>時序</td><td>較直接</td><td>非GPIO控制</td><td>受Bus延遲影響</td><td>自主硬體時序</td></tr><tr><td>適用</td><td>IRQ、控制</td><td>FRU/感測器隔離</td><td>Presence、LED</td><td>Power / Reset Sequence</td></tr></tbody></table></div><p>延伸閱讀：<a href="../i2c_mux/index.html">I²C MUX in BMC</a>。</p></section>
+<section id="registers"><h2>02 / Register與互動實驗</h2><p>PCA9535、TCA9539等基本16-bit Register Map如下。GPIO offset 0–7對應Port 0；8–15對應Port 1。Configuration的1代表Input（輸出驅動為高阻抗），0代表Output。Output latch和實際Pin電位不是同一回事；Polarity inversion只影響Input Register的讀值。</p>
+<div class="tablewrap"><table><thead><tr><th>地址</th><th>Register</th><th>作用</th></tr></thead><tbody><tr><td>0x00 / 0x01</td><td>Input Port 0 / 1</td><td>讀取腳位電位（可能經極性反轉）</td></tr><tr><td>0x02 / 0x03</td><td>Output Port 0 / 1</td><td>儲存輸出Latch</td></tr><tr><td>0x04 / 0x05</td><td>Polarity Inversion 0 / 1</td><td>反轉讀取邏輯</td></tr><tr><td>0x06 / 0x07</td><td>Configuration 0 / 1</td><td>設置方向：1 = Input，0 = Output</td></tr></tbody></table></div>
+<div class="experiment" id="registerLab"><h3>互動式PCA9535 Register Lab</h3><p>選擇Port後設定Direction、模擬外部Input、調整Output Latch或Input Polarity，觀察Register值。Output模式的外部電位按鈕停用；此模型假設輸出沒有外部電氣衝突。</p>
+<label for="port">Port：</label><select id="port"><option value="0">Port 0 · GPIO 0–7</option><option value="1">Port 1 · GPIO 8–15</option></select>
+<div id="labRows"></div><div class="state" id="labValues" role="status" aria-live="polite">Configuration = 0xFF · Output = 0xFF · Polarity = 0x00</div><div class="controls"><button type="button" id="resetLab">重設模擬</button><button type="button" id="presetLab">載入Present / LED案例</button></div><noscript>啟用JavaScript可操作互動實驗。靜態案例：Config=0xFE意味P0.0為Output、其餘為Input；Output=0xFE使P0.0輸出Low。</noscript></div>
+<h3>I²C Transaction</h3><p>讀取Input Port 0的典型序列是寫入Register pointer 0x00，再Repeated START讀取一個Byte；實際Bus操作由Controller與Driver處理。</p><pre><code>START → 0x20(W) → 0x00 → REPEATED START → 0x20(R) → DATA → NACK → STOP</code></pre>
+<p>例如原始Input=0xFE（11111110），P0.0是Low。若P0.0連接Active Low的Presence訊號且Polarity Register未反轉，Low通常代表裝置存在。硬體Reset後的預設值請以實際型號資料表為準；典型PCA9535 Configuration與Output latch皆為0xFF，Polarity為0。</p>
+<div class="callout warn">方向切換時先設定安全的Output latch再切成Output，避免瞬間輸出錯誤；實際硬體需配合Pull-up/down、Reset及外部電路設計。</div></section>
+<section id="topology"><h2>03 / AI Server硬體拓樸</h2><p>假想8-GPU平台：Port 0監控各GPU的Presence，Port 1示意8個控制訊號。這不是特定HGX/MGX產品線路。</p>
+<figure><div class="layer"><b>BMC I²C Controller</b><small>SDA / SCL</small></div><div class="bus">I²C Address 0x20</div><div class="layer hw"><b>16-bit GPIO Expander</b><small>PCA9535</small></div><div class="bus">GPIO 0–15</div><div class="portgrid"><div class="portcard"><h3>Port 0 · INPUT</h3><div class="pinlist"><span>P0.0 GPU0_PRS_N</span><span>P0.1 GPU1_PRS_N</span><span>P0.2 GPU2_PRS_N</span><span>P0.3 GPU3_PRS_N</span><span>P0.4 GPU4_PRS_N</span><span>P0.5 GPU5_PRS_N</span><span>P0.6 GPU6_PRS_N</span><span>P0.7 GPU7_PRS_N</span></div></div><div class="portcard"><h3>Port 1 · OUTPUT</h3><div class="pinlist output"><span>P1.0 GPU0_CTRL</span><span>P1.1 GPU1_CTRL</span><span>P1.2 GPU2_CTRL</span><span>P1.3 GPU3_CTRL</span><span>P1.4 GPU4_CTRL</span><span>P1.5 GPU5_CTRL</span><span>P1.6 GPU6_CTRL</span><span>P1.7 GPU7_CTRL</span></div></div></div><figcaption>控制訊號僅為示意；GPU Reset/Power Sequence如有嚴格時序通常由CPLD或專用控制器處理。</figcaption></figure>
+<h3>與I²C MUX結合</h3><figure><div class="layer"><b>BMC · I²C Bus</b></div><div class="bus">I²C</div><div class="layer mux"><b>PCA9548A @ 0x70</b><small>選擇一個下游Channel</small></div><div class="bus">獨立的下游Bus</div><div class="portgrid"><div class="portcard"><b>CH 0 · GPU Tray 0</b><p>PCA9535 @ 0x20 → 16 GPIO Pins</p></div><div class="portcard"><b>CH 1 · GPU Tray 1</b><p>PCA9535 @ 0x20 → 16 GPIO Pins</p></div><div class="portcard"><b>CH 2 · SSD Backplane</b><p>PCA9535 @ 0x20 → 16 GPIO Pins</p></div><div class="portcard"><b>CH 3 · NIC Board</b><p>PCA9535 @ 0x20 → 16 GPIO Pins</p></div></div><figcaption>隔離的MUX Channel可重複使用0x20；同時接通具有同位址的裝置仍會衝突。</figcaption></figure></section>
+<section id="irq"><h2>04 / Interrupt機制</h2><p>許多Expander具備Active Low、Open Drain的INT_N（需適當Pull-up）。GPIO Input狀態改變時，INT_N通知BMC，不必持續Polling。</p>
+<figure><div class="stack"><div class="layer hw"><b>NVMe SSD</b><small>PRESENT_N：High → Low</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer hw"><b>GPIO Expander</b><small>Input電位變化 → INT_N拉Low</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>BMC Native GPIO IRQ</b><small>Interrupt line · Pull-up</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>Linux gpio-pca953x Driver</b><small>透過I²C讀取Input，判斷變化</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>gpiolib / libgpiod</b><small>將Edge Event交給User Space</small></div></div><figcaption>INT_N是額外的實體GPIO線，不是透過I²C自動傳送的Interrupt Message。</figcaption></figure>
+<div class="experiment"><h3>模擬Presence與INT_N</h3><p>切換SSD狀態後，模擬INT_N通知BMC；讀取Input Register後更新參考狀態。若電位先回到參考狀態，基礎型Expander可能不再Assert INT_N。</p><div class="irqrow"><div class="layer" id="ssd">SSD：Absent · High</div><div class="layer" id="intFlag">INT_N：High</div></div><div class="controls"><button id="toggleSsd" aria-pressed="false">插入SSD</button><button id="readIrq">BMC讀取Input</button></div><div class="state" id="irqText" role="status" aria-live="polite">等待事件 · Input P0.0 = 1</div></div>
+<p>基礎PCA9535類裝置的IRQ處理依賴讀取後的狀態比較，短脈衝或快速多次翻轉可能遺失；具Latch/Interrupt Status功能的PCAL系列可提供更多能力，但仍須確認資料表及Driver支援。不適合作為硬即時保護或可靠計數器。</p></section>
+<section id="linux"><h2>05 / Linux與OpenBMC Software Architecture</h2><figure><div class="stack"><div class="layer "><b>Redfish / IPMI / WebUI</b><small>Management API</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>D-Bus</b><small>Inventory / State / LED / Logging</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>OpenBMC Services</b><small>GPIO Monitor、Presence或平台Service</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>libgpiod</b><small>/dev/gpiochipX</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>Linux GPIO Subsystem</b><small>gpiolib / GPIO character device</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>gpio-pca953x</b><small>regmap / I²C Subsystem</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer hw"><b>PCA9535</b><small>16 GPIO Pins</small></div></div><figcaption>典型資料流，依平台Service與D-Bus介面而異。Kernel將Expander抽象成GPIO Controller，應用層不必直接操作I²C Register。</figcaption></figure>
+<p>Kernel Driver：<a href="https://github.com/torvalds/linux/blob/master/drivers/gpio/gpio-pca953x.c">drivers/gpio/gpio-pca953x.c</a>。</p><pre><code>CONFIG_GPIO_PCA953X=y
+CONFIG_GPIO_PCA953X_IRQ=y
+CONFIG_GPIO_CDEV=y</code></pre><p>IRQ功能視Kernel版本與配置而定。Expander GPIO存取需要I²C交易，可能sleep；Kernel consumer需使用適合可sleep GPIO的API，例如gpiod_get_value_cansleep()。Driver負責Register同步與Bit操作。</p></section>
+<section id="dts"><h2>06 / Device Tree與IRQ配置</h2><p>假設PCA9535接於i2c6、位址0x20，GP0–7為Presence，GP8–15為控制用途。GPIO Line Name只是名稱，不自動設定Direction或Active Low；consumer應透過GPIO flags或libgpiod設定。未連接的IRQ可省略Interrupt設定。</p>
+<pre><code>#include &lt;dt-bindings/gpio/gpio.h&gt;
+#include &lt;dt-bindings/interrupt-controller/irq.h&gt;
+
+&amp;i2c6 {
+    status = "okay";
+
+    gpio_expander: gpio@20 {
+        compatible = "nxp,pca9535";
+        reg = &lt;0x20&gt;;
+        gpio-controller;
+        #gpio-cells = &lt;2&gt;;
+        gpio-line-names =
+            "GPU0_PRESENT_N", "GPU1_PRESENT_N",
+            "GPU2_PRESENT_N", "GPU3_PRESENT_N",
+            "NIC0_PRESENT_N", "NIC1_PRESENT_N",
+            "PSU0_PRESENT_N", "PSU1_PRESENT_N",
+            "GPU0_RESET_N", "GPU1_RESET_N",
+            "GPU2_RESET_N", "GPU3_RESET_N",
+            "FAULT_LED", "LOCATE_LED", "", "";
+
+        /* Illustrative: parent GPIO controller, offset 42. */
+        interrupt-parent = &lt;&amp;gpio0&gt;;
+        interrupts = &lt;42 IRQ_TYPE_LEVEL_LOW&gt;;
+        interrupt-controller;
+        #interrupt-cells = &lt;2&gt;;
+    };
+};</code></pre>
+<div class="callout warn">以上gpio0 label及42為假設值，必須依SoC GPIO binding、Schematic及實際INT_N連接修正。檢查pinctrl、Pull-up與供電。若透過MUX，Expander node應位於對應Channel下的I²C adapter node。</div>
+<div class="tablewrap"><table><thead><tr><th>Property</th><th>用途</th></tr></thead><tbody><tr><td>compatible</td><td>對應實際IC與driver</td></tr><tr><td>reg</td><td>7-bit I²C Address</td></tr><tr><td>gpio-controller / #gpio-cells</td><td>註冊Controller及GPIO specifier格式</td></tr><tr><td>gpio-line-names</td><td>定義offset 0–15名稱</td></tr><tr><td>interrupt-parent / interrupts</td><td>指定BMC原生IRQ線及觸發方式</td></tr><tr><td>interrupt-controller / #interrupt-cells</td><td>允許下游GPIO IRQ引用</td></tr></tbody></table></div><p>官方Binding：<a href="https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/gpio/gpio-pca95xx.yaml">gpio-pca95xx.yaml</a>。</p></section>
+<section id="debug"><h2>07 / CLI與Debug實例</h2><h3>Step 1：確認I²C Device與Driver</h3><pre><code>ls /sys/bus/i2c/devices/
+ls -l /sys/bus/i2c/devices/6-0020/driver
+dmesg | grep -Ei 'pca953|gpio|i2c'</code></pre><p>6-0020意指Linux Logical I²C Bus 6，slave 0x20，不一定對應SoC實體Controller 6。</p><h3>Step 2：確認GPIO Chip與命名</h3><pre><code>gpiodetect
+# 示意輸出：
+# gpiochip0 [aspeed-gpio] (208 lines)
+# gpiochip1 [6-0020] (16 lines)
+gpioinfo
+# 找出 GPU0_PRESENT_N 與其 line offset</code></pre><h3>Step 3：讀取 / 監控GPIO</h3><pre><code># libgpiod v1
+gpiofind GPU0_PRESENT_N
+gpioget gpiochip1 0
+gpiomon gpiochip1 0
+
+# libgpiod v2
+gpioget -c gpiochip1 0
+gpiomon -c gpiochip1 0</code></pre><p>如果該Line未被其他Consumer占用，可使用CLI。未設定Active Low且讀取的是未反轉電位時，present_n=0代表存在。v1/v2參數不同，先以 --version與 --help確認。</p><h3>Step 4：安全測試輸出</h3><pre><code># 僅限已確認安全、未占用的測試 LED line
+# libgpiod v1
+gpioset --mode=wait gpiochip1 12=1
+# libgpiod v2
+gpioset -c gpiochip1 12=1</code></pre><p>gpioset持有Line Request時才有保證；程式退出後不可假設值會保留。切勿直接寫運行中系統的Power/Reset GPIO。</p><div class="callout warn">不要以i2cset或強制i2cget -f操作已綁定Driver的Expander：可能與Kernel cache、Register read-modify-write及Interrupt處理競爭。I²C掃描也可能干擾其他裝置，僅於受控Lab評估。</div>
+<div class="tablewrap"><table><thead><tr><th>現象</th><th>優先追查</th></tr></thead><tbody><tr><td>找不到gpiochip</td><td>DTS status、compatible、I²C address、供電、Driver config、Probe log</td></tr><tr><td>I²C NACK</td><td>MUX channel、位址strap、SDA/SCL、power domain</td></tr><tr><td>讀值固定</td><td>Pin mapping、Pull-up/down、方向、Active Low</td></tr><tr><td>Line busy</td><td>gpioinfo consumer；由擁有該Line的Service測試，不強行搶占</td></tr><tr><td>沒有IRQ</td><td>INT_N實體線、Pull-up、DT interrupt-parent、IRQ config、/proc/interrupts</td></tr><tr><td>Reboot後輸出異常</td><td>Expander供電/Reset是否與BMC同步、gpio-hog/consumer初始化、外部安全狀態</td></tr><tr><td>偶發Presence遺失</td><td>Debounce、快速脈衝、IRQ latency、Input latch特性、初始狀態同步</td></tr></tbody></table></div></section>
+<section id="events"><h2>08 / Presence到Redfish的資料流</h2><p>OpenBMC的<code>phosphor-gpio-monitor</code>可透過LineName監控Edge並觸發systemd Target。以下為假想SSD Presence設定，LineName必須與實際DTS一致；Service需要平台自行提供。若未配置logical Active Low，原始Falling為插入、Rising為移除；實際應以monitor及consumer的極性設定驗證。</p><pre><code>[
+  {
+    "Name": "SSD0 Presence Monitor",
+    "LineName": "SSD0_PRESENT_N",
+    "EventMon": "BOTH",
+    "Targets": {
+      "FALLING": [
+        "ssd0-inserted.service"
+      ],
+      "RISING": [
+        "ssd0-removed.service"
+      ]
+    }
+  }
+]</code></pre>
+<figure><div class="stack"><div class="layer hw"><b>SSD插入 / 移除</b><small>PRESENT_N變化</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>GPIO Expander + Kernel</b><small>IRQ → Edge Event</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>Platform Presence Service</b><small>讀取初始狀態、debounce、更新Inventory</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>D-Bus Inventory</b><small>xyz.openbmc_project.Inventory.Item · Present</small></div><div class="arrow" aria-hidden="true">↕</div><div class="layer "><b>bmcweb / Logging / Event Service</b><small>經平台資源映射呈現Redfish狀態或事件</small></div></div><figcaption>GPIO Driver不會自行建立Redfish Drive資源或SEL；需要對應Inventory、Service、事件與Schema mapping。IPMI/SEL同樣需實作。</figcaption></figure>
+<p>在BMC啟動時先同步實際Presence；只監控Edge可能錯過啟動前已插入的裝置。熱插拔之後應驗證D-Bus、Redfish、Log與事件一致性。</p></section>
+<section id="review"><h2>09 / Platform Bring-up與Design Review</h2><ul class="checklist"><li>確認IC型號、7-bit Address、Address Strap、I²C Bus與MUX Channel。</li><li>取得EE確認的Pin mapping、Direction、Active Low、Pull-up/down與IO電壓。</li><li>確認Power Domain（Standby/Main）、Reset線及BMC Reboot後的狀態是否保留。</li><li>確認INT_N接線、IRQ latency、短脈衝事件是否需要Latch或CPLD。</li><li>確認輸出Latch與方向的初始化次序及硬體安全預設值。</li><li>確認Owner：Kernel Consumer、libgpiod Service、CPLD或其他控制器；避免重複控制。</li><li>Bit操作與Register cache避免跨層競爭；禁止隨意直接I²C寫入。</li><li>測試AC Cycle、BMC Reboot、Host Reboot、Hot-plug、I²C Timeout、Bus Hang與Expander Reset。</li><li>驗證D-Bus、Redfish、IPMI/SEL與Event的一致性；確認錯誤時不誤報為Absent。</li></ul><div class="callout">對有硬即時、Fail-safe或電源時序要求的功能，GPIO Expander通常不是最佳解；由CPLD或專用硬體負責並讓BMC監控結果。</div></section>
+<section id="quiz" class="quiz"><h2>10 / 自我測驗</h2><details><summary>Configuration Register 0xFE代表什麼？</summary><p>P0.0為Output；P0.1–P0.7為Input。</p></details><details><summary>Input 0xFE、P0.0為Active Low Presence，且未反轉，裝置是否存在？</summary><p>存在，因為bit 0為0。</p></details><details><summary>為什麼GPIO Expander出現在/dev/gpiochipX而非只有/dev/i2c-X？</summary><p>I²C只是Transport；gpio-pca953x Driver將它註冊成GPIO Controller。</p></details><details><summary>INT_N為Low時，BMC如何知道是哪個GPIO變化？</summary><p>Driver透過I²C讀取Input並比較狀態；支援額外IRQ status/latch的型號有不同細節。</p></details><details><summary>BMC Reboot是否等於Expander Reset？</summary><p>不一定，取決於Power Domain、Reset接線及Driver初始化。</p></details><details><summary>不同MUX Channel上的Expander可以共用Address嗎？</summary><p>可以，但必須隔離同地址的Channel。</p></details><details><summary>為何不能用i2cset強制覆寫已綁定的Expander？</summary><p>會繞過Kernel ownership、Register cache與同步，可能破壞輸出或中斷狀態。</p></details></section>
+<section id="sources"><h2>參考資料</h2><ul><li><a href="https://www.ti.com/lit/ds/symlink/tca9539.pdf">TI TCA9539 Datasheet</a> — Register Map、INT_N與電氣條件。</li><li><a href="https://docs.kernel.org/driver-api/gpio/pca953x.html">Linux PCA953x Driver Documentation</a> — Register layout與各系列功能比較。</li><li><a href="https://github.com/torvalds/linux/blob/master/drivers/gpio/gpio-pca953x.c">Linux gpio-pca953x.c</a>。</li><li><a href="https://github.com/torvalds/linux/blob/master/drivers/gpio/Kconfig">Linux GPIO Kconfig</a>。</li><li><a href="https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/gpio/gpio-pca95xx.yaml">Device Tree Binding</a>。</li><li><a href="https://libgpiod.readthedocs.io/en/master/gpio_tools.html">libgpiod Command-line Tools</a>。</li><li><a href="https://github.com/openbmc/phosphor-gpio-monitor">OpenBMC phosphor-gpio-monitor</a>。</li></ul><p>所有硬體配置、位址、DTS、CLI輸出與事件Service皆為通用教學案例，未在特定實機驗證。實際操作以Schematic、Datasheet、Kernel版本與平台配置為準。</p></section><footer><a href="../../index.html">返回BMC &amp; AI Server Knowledge</a> · <a href="../i2c_mux/index.html">相關教學：I²C MUX</a></footer></article></main>
+<script>
+(function(){
+"use strict";
+const el=(id)=>document.getElementById(id);
+const make=()=>({config:255,output:255,external:255,polarity:0});
+let ports=[make(),make()];
+const rows=[["config","Configuration · 1 = Input / 0 = Output"],["external","External Pin · 1 = High / 0 = Low"],["output","Output Latch · 1 = High / 0 = Low"],["polarity","Polarity Inversion · 1 = Invert"],["input","Input Register · Read-only"]];
+const hex=n=>"0x"+(n&255).toString(16).toUpperCase().padStart(2,"0");
+const raw=p=>((p.external&p.config)|(p.output&(~p.config&255)))&255;
+const input=p=>(raw(p)^p.polarity)&255;
+function render(){
+ const i=Number(el("port").value),p=ports[i],root=el("labRows");
+ const focus=document.activeElement?.id;root.innerHTML="";
+ rows.forEach(([key,title])=>{
+ const heading=document.createElement("h3");heading.textContent=title;root.append(heading);
+ const grid=document.createElement("div");grid.className="bits";
+ const v=key==="input"?input(p):p[key];
+ for(let b=7;b>=0;b--){
+ const cell=document.createElement("div"),label=document.createElement("label"),btn=document.createElement("button");
+ const bit=(v>>b)&1,mask=1<<b;btn.type="button";btn.id=key+"-"+b;label.htmlFor=btn.id;label.textContent="P"+i+"."+b;btn.textContent=bit;btn.setAttribute("aria-label",title+", P"+i+"."+b);btn.setAttribute("aria-pressed",String(Boolean(bit)));
+ btn.disabled=key==="input"||(key==="external"&&!(p.config&mask));
+ btn.addEventListener("click",()=>{p[key]^=mask;render();});cell.append(label,btn);grid.append(cell);
+ }
+ root.append(grid);
+ });
+ el("labValues").textContent="Input "+hex(i)+" = "+hex(input(p))+" | Output "+hex(2+i)+" = "+hex(p.output)+" | Polarity "+hex(4+i)+" = "+hex(p.polarity)+" | Configuration "+hex(6+i)+" = "+hex(p.config);
+ if(focus&&el(focus)&&!el(focus).disabled)el(focus).focus();
+}
+el("port").addEventListener("change",render);
+el("resetLab").addEventListener("click",()=>{ports=[make(),make()];render();});
+el("presetLab").addEventListener("click",()=>{ports=[{config:254,output:254,external:253,polarity:0},make()];el("port").value="0";render();});
+render();
+let signal=1,last=1;
+function irq(note){const active=signal!==last;el("ssd").textContent=signal?"SSD：Absent · High":"SSD：Present · Low";el("intFlag").textContent="INT_N："+(active?"Low · Asserted":"High · Idle");el("intFlag").classList.toggle("irqflag",active);el("toggleSsd").textContent=signal?"插入SSD":"移除SSD";el("toggleSsd").setAttribute("aria-pressed",String(!signal));el("irqText").textContent=note+" · Input P0.0 = "+signal;}
+el("toggleSsd").addEventListener("click",()=>{signal^=1;irq(signal!==last?"通知BMC":"訊號回到參考值");});
+el("readIrq").addEventListener("click",()=>{last=signal;irq("BMC已讀取Input，更新參考狀態");});
+})();
+</script></body></html>

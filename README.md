@@ -5,6 +5,7 @@ A growing tutorial collection for BMC firmware, hardware components and AI serve
 ## Published tutorials
 
 - [I²C MUX in BMC](hardware_component/i2c_mux/index.html): hardware topology, channel switching, Linux I²C adapters, Device Tree, OpenBMC, MCTP/PLDM, troubleshooting and review.
+- [GPIO Expander in BMC](hardware_component/gpio_expander/index.html): GPIO register lab, interrupt, Linux gpiochip, Device Tree, OpenBMC presence flow and troubleshooting.
 
 Open [index.html](index.html) in a browser for the knowledge portal.
 
@@ -12,7 +13,7 @@ Open [index.html](index.html) in a browser for the knowledge portal.
 
 Each topic uses `category/topic/index.html`. Planned topics (not yet authored):
 
-- `hardware_component/`: I²C MUX, I³C, CPLD, EEPROM, VR, PSU, PCIe switch, retimer
+- `hardware_component/`: I²C MUX, GPIO Expander, I³C, CPLD, EEPROM, VR, PSU, PCIe switch, retimer
 - `bmc/`: AST2600, AST2700, OpenBMC architecture, Redfish, firmware update
 - `ai_server/`: HGX, MGX, NVL, DC-SCM, rack-scale architecture
 - `cpu/`: NVIDIA Vera, AMD EPYC
