@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BMC Ethernet — RGMII / GMII / SGMII實戰教學</title>
+<style>
+:root{--navy:#11283e;--ink:#24384c;--muted:#526579;--line:#dce4eb;--blue:#1765a0;--teal:#087d79;--orange:#a65314;--paper:#f5f8fb;--white:#fff;--pale:#e9f5f5}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;font:16px/1.75 system-ui,-apple-system,"Microsoft JhengHei",sans-serif;background:var(--paper);color:var(--ink)}a{color:var(--blue)}header{background:var(--navy);color:white;padding:50px max(24px,calc((100vw - 1130px)/2));padding-bottom:40px}header p{color:#c6dbe9;max-width:750px}h1{font-size:clamp(29px,4vw,46px);line-height:1.15;margin:12px 0}h2{font-size:25px;color:var(--navy);margin:0 0 20px;line-height:1.35}h3{font-size:19px;margin:24px 0 8px;color:var(--navy)}p{margin:10px 0}ul,ol{padding-left:24px}li{margin:5px 0}small,.muted{color:var(--muted)}.layout{max-width:1200px;margin:auto;display:grid;grid-template-columns:235px minmax(0,1fr);gap:24px;padding:24px}nav{position:sticky;top:20px;align-self:start;max-height:90vh;overflow:auto;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px}nav a{display:block;text-decoration:none;font-size:14px;padding:7px 9px;border-radius:6px;color:var(--ink)}nav a:hover,nav a:focus{background:var(--pale)}section{background:#fff;border:1px solid var(--line);border-radius:13px;padding:clamp(18px,3vw,30px);margin-bottom:21px}section[id]{scroll-margin-top:16px}.tag{display:inline-block;font-size:12px;letter-spacing:.08em;font-weight:700;color:var(--teal);text-transform:uppercase}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}.tile{border:1px solid var(--line);border-radius:9px;padding:14px;background:#fafdff}.tile strong{color:var(--navy);font-size:18px}.callout{border-left:4px solid var(--teal);padding:12px 16px;background:var(--pale);margin:14px 0}.warn{border-color:#c77d25;background:#fff5e8}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;min-width:570px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--navy);background:#eaf1f7}tbody tr:nth-child(even){background:#f8fafc}code{font-family:ui-monospace,Consolas,monospace;font-size:.91em;overflow-wrap:anywhere;background:#eaf1f7;border-radius:3px;padding:2px 4px}pre{background:#142c42;color:#e1f2ff;padding:16px;border-radius:8px;overflow:auto;line-height:1.55;tab-size:4}pre code{background:transparent;padding:0;overflow-wrap:normal}button{font:inherit;cursor:pointer;background:#1765a0;color:white;border:0;padding:7px 14px;border-radius:6px}button:hover{background:#124b79}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #b67726;outline-offset:2px}.diagram{background:#f7fafc;border:1px solid var(--line);padding:14px;border-radius:9px;overflow:auto}.path{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}.block{border:1.5px solid #5789ad;background:#e9f3fa;border-radius:8px;padding:12px 14px;text-align:center;font-weight:650;min-width:105px}.block.phy{background:#e5f5f3;border-color:#4d9d98}.arrow{font-weight:bold;color:var(--teal);text-align:center}.arrow small{display:block;font-weight:normal}.pinrow{display:grid;grid-template-columns:86px 1fr 86px;gap:8px;align-items:center;margin:8px 0}.pins{display:grid;gap:5px;text-align:center;font-size:12px;font-family:monospace}.wire{border-bottom:2px solid #2877a6;line-height:1.2;color:var(--blue);padding-bottom:2px}.wire.rx{border-color:#0b8278;color:#087d79}.wire.clk{border-color:#be7b32;color:#a65314}.number{font-size:28px;font-weight:750;color:var(--teal);line-height:1.2}.stat{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.track{position:relative;height:60px;border:1px solid var(--line);background:linear-gradient(90deg,#fce9df 0 25%,#d7f1e5 25% 75%,#fce9df 75% 100%);border-radius:6px;margin:26px 0 5px}.marker{position:absolute;top:-9px;bottom:-9px;width:3px;background:#132d45;transform:translateX(-50%)}.marker:before{content:"▼";position:absolute;top:-18px;left:-7px;color:#132d45}.ticks{display:flex;justify-content:space-between;font-size:12px}.range-row{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:center}.range-row input{width:100%;accent-color:var(--teal)}.copy{float:right;font-size:12px;padding:4px 8px;margin:7px}.check{display:flex;gap:10px;align-items:flex-start;margin:9px 0}.check input{margin-top:7px;accent-color:var(--teal)}details{border:1px solid var(--line);padding:10px 14px;border-radius:7px;margin:9px 0}summary{cursor:pointer;font-weight:bold;color:var(--navy)}.quote{border-left:3px solid #a5b6c4;margin:12px 0;padding:7px 14px;background:#f8fafc}.progress{height:8px;background:#e3ecf4;border-radius:9px;overflow:hidden}.progress i{display:block;background:var(--teal);height:100%;width:0;transition:width .2s}.foot{font-size:13px;color:var(--muted);text-align:center;padding:10px}svg{display:block;max-width:100%;height:auto} @media(max-width:800px){.layout{display:block;padding:12px}nav{position:static;margin-bottom:15px;max-height:none}nav a{display:inline-block}header{padding:28px 18px}.pinrow{grid-template-columns:60px 1fr 60px}.block{min-width:0;padding:9px}}@media print{body{background:white}.layout{display:block;padding:0}nav,button,input[type=range]{display:none}header{background:white;color:black;padding:0}header p{color:#333}section{border:none;padding:10px 0;break-inside:auto}.diagram,table{break-inside:avoid}a{color:inherit}}
+</style></head><body>
+<header><div style="color:#88dfda;font-weight:700;font-size:13px;letter-spacing:.1em">BMC ENGINEERING · HARDWARE / FIRMWARE</div><h1>Ethernet MAC–PHY介面實戰教學</h1><p>GMII、RGMII、RMII、SGMII與AST2700 / RTL8211F系列Timing案例。從資料如何傳輸、時脈為何需要延遲，到OpenBMC設定與示波器驗證。</p><div>建議學習路徑：基礎架構 → 介面比較 → Timing → 案例 → Debug與驗證</div></header>
+<div class="layout"><nav aria-label="章節"><strong>學習目錄</strong>
+<a href="#ticket">01　Timing案例</a><a href="#arch">02　MAC與PHY架構</a><a href="#compare">03　介面比較</a><a href="#gmii">04　GMII / RMII</a><a href="#rgmii">05　RGMII與DDR</a><a href="#timing">06　Timing互動實驗</a><a href="#sgmii">07　SGMII與SerDes</a><a href="#dts">08　AST2700 / DTS</a><a href="#debug">09　故障排查</a><a href="#review">10　驗證Checklist</a><a href="#quiz">11　自我測驗</a><a href="#refs">12　參考資料</a></nav><main>
+<section id="ticket"><span class="tag">Case study</span><h2>01　RGMII Timing教學案例</h2>
+<div class="callout"><strong>核心問題：</strong>假設BMC MAC與Gigabit Ethernet PHY之間的RGMII Timing量測不符合規格，如何確認TX/RX Clock與Data相對位置、Delay來源及Firmware設定？單看Link Up不足以結案。</div>
+<div class="grid"><div class="tile"><strong>教學情境</strong><p>以公開可知的AST2700及RTL8211F系列晶片為例，說明MAC、PHY、PCB與Clock Delay的關係。並不代表任何特定產品的實際設計。</p></div><div class="tile"><strong>調整方向</strong><p>檢查Kernel Binding所定義的TX/RX Internal Delay，確認實際Firmware、Driver是否支援，再依硬體量測調整。</p></div><div class="tile"><strong>需要證據</strong><p>量測波形、Setup/Hold、Board Rev、Firmware版本、原始Register值及修正後結果；本例不提供任何實際產品數據。</p></div></div>
+<h3>關鍵Device Tree屬性</h3><pre><code>tx-internal-delay-ps
+rx-internal-delay-ps</code></pre><p>參考公開Linux <a href="https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/net/ethernet-controller.yaml">ethernet-controller.yaml</a>。必須核對實際Driver是否讀取這些屬性。</p>
+<h3>這不是單純的網路設定</h3><p>IP address、DHCP或Redfish不會改變RGMII電氣Timing。Firmware能設定MAC/PHY/SCU的Delay機制；是否符合Spec仍需電氣量測與可靠度測試證明。</p></section>
+<section id="arch"><span class="tag">Architecture</span><h2>02　MAC、PHY、MDIO各自負責什麼？</h2>
+<div class="diagram"><div class="path"><div class="block">OpenBMC<br><small>IP / TCP / Redfish</small></div><span class="arrow">↕</span><div class="block">BMC MAC<br><small>Ethernet Frame</small></div><span class="arrow">⇄<small>RGMII / GMII<br>RMII / SGMII</small></span><div class="block phy">Ethernet PHY<br><small>PCS / PMA / PMD</small></div><span class="arrow">⇄<small>MDI</small></span><div class="block">Magnetics<br>RJ45 / Switch</div></div><p style="text-align:center;color:var(--muted);margin-bottom:0">MAC另外經MDIO/MDC管理PHY Registers；Reset、Interrupt與Power也是獨立訊號。</p></div>
+<div class="grid"><div class="tile"><strong>MAC</strong><p>Frame組織與收發、FCS、DMA、Queue；Linux通常由MAC Driver提供netdev。</p></div><div class="tile"><strong>PHY</strong><p>將MAC側資料轉成實體網路線訊號，處理媒體側Link及Auto-Negotiation。</p></div><div class="tile"><strong>MDIO / MDC</strong><p>讀PHY ID、Link Status、能力與Vendor Register；不是Ethernet Frame傳輸路徑。</p></div></div>
+<div class="callout">在DC-SCM設計中，Dedicated LAN通常是板上MAC → PHY → RJ45；Shared LAN（NC-SI）通常走NIC Sideband。NC-SI是管理側帶協定，不等於RGMII或SGMII。實體Binding仍依產品設計確認。</div>
+</section>
+<section id="compare"><span class="tag">Comparison</span><h2>03　四種介面的差異</h2><div class="scroll"><table><thead><tr><th>項目</th><th>GMII</th><th>RGMII</th><th>RMII</th><th>SGMII</th></tr></thead><tbody>
+<tr><th>全名</th><td>Gigabit Media Independent Interface</td><td>Reduced Gigabit Media Independent Interface</td><td>Reduced Media Independent Interface</td><td>Serial Gigabit Media Independent Interface</td></tr>
+<tr><th>最高MAC速率</th><td>1Gbps</td><td>1Gbps</td><td>100Mbps</td><td>1Gbps</td></tr><tr><th>Data Bus</th><td>TX/RX各8-bit</td><td>TX/RX各4-bit</td><td>TX/RX各2-bit</td><td>TX/RX各一組差動對</td></tr>
+<tr><th>最高速模式</th><td>125MHz SDR</td><td>125MHz DDR</td><td>50MHz SDR</td><td>1.25Gb/s串列、8b/10b</td></tr>
+<tr><th>典型訊號數</th><td>約24，依模式</td><td>12</td><td>7–8</td><td>4，常見CDR模式</td></tr>
+<tr><th>低速</th><td>10/100使用MII相容模式</td><td>25/2.5MHz，資料通常重複</td><td>50MHz不變，10M重複資料</td><td>串列線速率固定，資料重複</td></tr>
+<tr><th>時脈方向</th><td>Gigabit TX Clock MAC→PHY，RX Clock PHY→MAC</td><td>TX/RX各自來源同步</td><td>共用REF_CLK</td><td>接收端CDR恢復；晶片仍可能需參考時脈</td></tr>
+<tr><th>主要PCB風險</th><td>Pin數、平行Bus Skew</td><td>DDR Setup/Hold、Clock/Data Skew</td><td>50MHz Clock Source/Distribution</td><td>高速差動阻抗、Jitter、SI</td></tr></tbody></table></div><p class="muted">訊號數不含MDIO/MDC、供電、Reset、Interrupt等；GMII實際數量依是否支援半雙工與MII相容時脈；SGMII早期形式可有額外Clock差動對。參考[1][2]。</p>
+<div class="grid"><div class="tile"><div class="number">8 × 125M</div>GMII：8-bit SDR</div><div class="tile"><div class="number">4 × 2 × 125M</div>RGMII：4-bit DDR</div><div class="tile"><div class="number">2 × 50M</div>RMII：100Mbps</div><div class="tile"><div class="number">1.25G × 0.8</div>SGMII：8b/10b</div></div>
+</section>
+<section id="gmii"><span class="tag">Parallel bus</span><h2>04　GMII與RMII：先理解SDR</h2>
+<h3>GMII：用較多Pin在每個Clock傳8 bits</h3><div class="diagram"><div class="pinrow"><div class="block">MAC</div><div class="pins"><div class="wire">TXD[7:0]　→</div><div class="wire">TX_EN / TX_ER　→</div><div class="wire clk">GTX_CLK 125MHz　→</div><div class="wire rx">←　RXD[7:0]</div><div class="wire rx">←　RX_DV / RX_ER</div><div class="wire clk">←　RX_CLK</div></div><div class="block phy">PHY</div></div></div>
+<p>Gigabit模式每個Clock有效邊緣送8 bits，125MHz × 8 = 1000Mbps。相較RGMII，線多、Routing資源多，但每個資料週期為8ns。</p>
+<h3>RMII：低成本100M</h3><div class="diagram"><div class="pinrow"><div class="block">MAC</div><div class="pins"><div class="wire">TXD[1:0] / TX_EN　→</div><div class="wire rx">←　RXD[1:0] / CRS_DV</div><div class="wire clk">共同REF_CLK 50MHz</div></div><div class="block phy">PHY</div></div></div><p>共用50MHz Reference Clock，100Mbps模式每Cycle 2 bits。10Mbps模式資料維持／重複，Clock不降成5MHz。RX_ER可選。確認MAC、PHY或Oscillator哪個提供REF_CLK，避免兩個輸出相接或無Clock。</p></section>
+<section id="rgmii"><span class="tag">DDR fundamentals</span><h2>05　RGMII為什麼容易出Timing問題？</h2>
+<div class="diagram"><div class="pinrow"><div class="block">MAC</div><div class="pins"><div class="wire">TXD[3:0]　→</div><div class="wire">TX_CTL　→</div><div class="wire clk">TXC　→</div><div class="wire rx">←　RXD[3:0]</div><div class="wire rx">←　RX_CTL</div><div class="wire clk">←　RXC</div></div><div class="block phy">PHY</div></div></div>
+<p>每方向6條線，TX/RX合計12條。Gigabit模式Clock 125MHz，一個週期8ns；上升緣4 bits、下降緣4 bits，資料UI只有4ns。控制訊號亦運用雙邊緣攜帶Valid與Error資訊。10/100M時使用較低Clock速率，不等於仍以4-bit DDR傳送不同Nibble。</p>
+<h3>兩種Clock相對Data的狀態</h3>
+<div class="diagram"><svg viewBox="0 0 760 270" role="img" aria-label="RGMII理想化資料邊界與取樣示意，未延遲時時脈在資料邊界，延遲時位於資料中央">
+<rect x="0" y="0" width="760" height="270" fill="#f7fafc"/><g fill="#24384c" font-size="15"><text x="10" y="70">DATA</text><text x="10" y="142">原始 CLK</text><text x="10" y="217">延遲 CLK</text></g>
+<g stroke="#bccbd8" stroke-dasharray="5 4"><line x1="150" y1="23" x2="150" y2="235"/><line x1="340" y1="23" x2="340" y2="235"/><line x1="530" y1="23" x2="530" y2="235"/><line x1="720" y1="23" x2="720" y2="235"/></g>
+<g stroke="#1565a0" fill="#e9f3fa" stroke-width="2"><path d="M150 48 L162 30 H328 L340 48 L328 80 H162 Z"/><path d="M340 48 L352 30 H518 L530 48 L518 80 H352 Z"/><path d="M530 48 L542 30 H708 L720 48 L708 80 H542 Z"/></g><g fill="#24384c" font-size="14" text-anchor="middle"><text x="245" y="59">Nibble A</text><text x="435" y="59">Nibble B</text><text x="625" y="59">Nibble C</text></g>
+<path d="M125 154 H150 V112 H340 V154 H530 V112 H720 V154" fill="none" stroke="#b15824" stroke-width="3"/>
+<path d="M125 229 H245 V187 H435 V229 H625 V187 H720" fill="none" stroke="#087d79" stroke-width="3"/>
+<g fill="#b15824"><circle cx="150" cy="133" r="5"/><circle cx="340" cy="133" r="5"/><circle cx="530" cy="133" r="5"/></g><g fill="#087d79"><circle cx="245" cy="208" r="5"/><circle cx="435" cy="208" r="5"/><circle cx="625" cy="208" r="5"/></g><g fill="#526579" font-size="13" text-anchor="middle"><text x="150" y="255">0ns</text><text x="245" y="255">2ns</text><text x="340" y="255">4ns</text><text x="530" y="255">8ns</text><text x="720" y="255">12ns</text></g></svg></div>
+<p>在理想化模型中，未延遲時Clock落在Data變換附近，容易取樣錯誤；令有效取樣緣位於資料有效區中間，便能增加Setup/Hold Margin。實際RGMII v1.3/v2.0、Clock Duty Cycle、Jitter、Pin/走線與晶片規格必須同時考慮。</p>
+<div class="scroll"><table><thead><tr><th>Timing名詞</th><th>如何理解</th><th>如何量測</th></tr></thead><tbody><tr><td>Setup Time</td><td>取樣前Data已穩定的時間</td><td>前一個Data Transition至Clock有效Edge</td></tr><tr><td>Hold Time</td><td>取樣後Data繼續保持的時間</td><td>Clock有效Edge至下一個Data Transition</td></tr><tr><td>Skew</td><td>Clock、Data或各Data線相對到達時間差</td><td>比較規格指定Voltage Threshold的Crossing</td></tr><tr><td>Jitter / Duty Cycle</td><td>有效邊緣偏移、週期比例變異</td><td>統計大量Edge，分開看上升/下降緣</td></tr></tbody></table></div>
+<div class="callout warn"><strong>重要：</strong>TI對RGMII時序的摘要列出v2.0發送端Setup/Hold最小1.2ns、接收端Setup/Hold最小1.0ns。名目2ns不是所有測點的唯一Pass值；必須依接收端/發送端、RGMII版本以及SoC/PHY Datasheet要求作判定。[2]</div>
+</section>
+<section id="timing"><span class="tag">Interactive lab</span><h2>06　互動實驗：Missing Delay與Double Delay</h2>
+<p>假設理想4ns UI，Data在0ns與4ns切換。輸入MAC、PHY及PCB對同一方向帶來的正向有效Clock相對Delay，觀察取樣緣移動。TX與RX須各自分析。</p>
+<div class="grid"><div class="tile"><label for="mac">MAC Delay</label><div class="range-row"><input id="mac" type="range" min="0" max="3000" step="100" value="0"><output id="macv">0 ps</output></div></div><div class="tile"><label for="phy">PHY Delay</label><div class="range-row"><input id="phy" type="range" min="0" max="3000" step="100" value="2000"><output id="phyv">2000 ps</output></div></div><div class="tile"><label for="pcb">PCB有效Skew</label><div class="range-row"><input id="pcb" type="range" min="-600" max="2000" step="100" value="0"><output id="pcbv">0 ps</output></div></div></div>
+<div class="path" style="justify-content:flex-start;margin-top:12px"><button type="button" data-preset="0,0,0">Missing Delay</button><button type="button" data-preset="0,2000,0">單一Delay</button><button type="button" data-preset="2000,2000,0">Double Delay</button></div>
+<div class="track"><div class="marker" id="marker"></div></div><div class="ticks"><span>0ns</span><span>1ns</span><span>2ns</span><span>3ns</span><span>4ns</span></div>
+<div class="grid" style="margin-top:16px"><div class="tile"><small>總有效Delay</small><div class="number" id="total">2.0ns</div></div><div class="tile"><small>理想Setup / Hold</small><div class="number" id="margins">2.0 / 2.0ns</div></div><div class="tile"><small>示意結果</small><strong id="status">位於有效區中央</strong></div></div>
+<p class="muted">純教學模型，不是量測結果或實際Spec判定。超出4ns時可能取樣到其他Nibble；這裡不進行Modulo折回。未納入Data Skew、IC內部延遲實作、Jitter、Duty Cycle、溫度及PVT。</p>
+<h3>怎麼分配Delay？</h3><ul><li>MAC TX Delay：MAC送出的TXC相對TXD改變，或依控制器實作調整其發送Timing。</li><li>PHY TX Delay：針對MAC→PHY方向，PHY可能在內部延後RX取樣，不一定能在外部Pin觀測到同等Delay。</li><li>PHY RX Delay：針對PHY→MAC方向，可能延後PHY送出的RXC。</li><li>MAC RX Delay：可能在MAC內部延後對RXD的取樣，外部RXC不一定改變。</li></ul><div class="callout">TX/RX命名以MAC觀點定義MAC→PHY及PHY→MAC；特定Chip Register命名可能不同，須看Datasheet。外部波形沒有2ns Skew不能直接證明內部RX Delay沒開。</div>
+</section>
+<section id="sgmii"><span class="tag">Serial bus</span><h2>07　SGMII如何用4條線傳Gigabit？</h2><div class="diagram"><div class="pinrow"><div class="block">MAC<br>SerDes</div><div class="pins"><div class="wire">TX_P　→</div><div class="wire">TX_N　→</div><div class="wire rx">←　RX_P</div><div class="wire rx">←　RX_N</div></div><div class="block phy">PHY<br>SerDes</div></div><div class="path" style="margin-top:20px"><div class="block">8-bit Data</div><span class="arrow">→</span><div class="block">8b/10b<br>Encoder</div><span class="arrow">→</span><div class="block">Serializer<br>1.25Gb/s</div><span class="arrow">→</span><div class="block phy">CDR / 解碼</div></div></div>
+<p>每8-bit資料轉成10-bit碼組，1.25Gb/s × 8/10 = 1Gbps（不等於應用層吞吐量）。SGMII的10/100模式通常使用重複碼組，在MAC與PHY中傳遞Link、Speed、Duplex狀態。常見CDR模式不需要獨立傳輸Clock線，參考振盪器仍可能是必須的。</p><p>SGMII與1000BASE-X雖然同為1.25Gb/s並使用8b/10b，但In-band控制字意義不同，不能只因電氣速率相同就視為相容。SGMII不能用RGMII的Internal Delay方法除錯。</p>
+<div class="scroll"><table><thead><tr><th>Review</th><th>SGMII重點</th></tr></thead><tbody><tr><td>SerDes Lane</td><td>MAC/PHY是否支援、模式/Pinmux/Lane mapping、TX接RX、P/N極性功能</td></tr><tr><td>PCB</td><td>目標差動阻抗通常100Ω；AC Coupling、走線、Via及終端依兩端Datasheet</td></tr><tr><td>Clock &amp; PCS</td><td>Refclock頻率、Jitter、PLL Lock、CDR、PCS In-band status/Auto-Negotiation</td></tr><tr><td>Linux</td><td>phy-mode="sgmii"、PCS/SerDes Driver、phylink及managed屬性依實際拓撲</td></tr></tbody></table></div>
+</section>
+<section id="dts"><span class="tag">OpenBMC implementation</span><h2>08　AST2700：Firmware與DTS到底怎麼調？</h2>
+<h3>先確定誰擁有RGMII Delay</h3>
+<div class="diagram"><div class="path"><div class="block">Boot ROM / U-Boot<br><small>SCU、MAC Clock、Delay</small></div><span class="arrow">→</span><div class="block">Linux DTS<br><small>phy-mode、delay properties</small></div><span class="arrow">→</span><div class="block phy">MAC / PHY Driver<br><small>Register設定或保留</small></div><span class="arrow">→</span><div class="block">實際Timing<br><small>Scope + 流量測試</small></div></div></div>
+<p>Vendor SDK、U-Boot與Kernel的實作可能不同。2026年公開AST2700 ftgmac100開發討論指出，某些SDK/bootloader流程預先關閉MAC RGMII Delay，搭配<code>rgmii-id</code>讓PHY承擔Delay；Linux Driver不再重複寫入。這是公開開發討論描述的流程，不等於當前產品分支已合併、已使用或已驗證。[5][6]</p>
+<div class="scroll"><table><thead><tr><th>PHY Mode</th><th>目前通用DT Binding的板端含義</th><th>常見PHY Driver實際行為</th></tr></thead><tbody><tr><td>rgmii</td><td>PCB提供兩方向所需Skew</td><td>PHY不新增TX/RX Internal Delay</td></tr><tr><td>rgmii-id</td><td>PCB不提供所需Skew，內部提供兩方向</td><td>通常PHY加入TX與RX Delay，除非MAC Driver協調分工</td></tr><tr><td>rgmii-rxid</td><td>RX需內部Delay；TX由PCB提供</td><td>PHY通常只加入RX Delay</td></tr><tr><td>rgmii-txid</td><td>TX需內部Delay；RX由PCB提供</td><td>PHY通常只加入TX Delay</td></tr></tbody></table></div>
+<p>Linux較早PHY文件以PHY責任解讀模式，最新版ethernet-controller.yaml更明確描述PCB拓撲及MAC/PHY協調；不能只憑模式名稱推論實際Register。閱讀產品所用版本。[3][4]</p>
+<h3>案例A：PHY提供兩方向Delay（示意DTS）</h3>
+<pre><code>&amp;mac0 {
+    status = "okay";
+    phy-mode = "rgmii-id";
+    phy-handle = &lt;&amp;phy0&gt;;
+};
+/* phy0為既有MDIO節點中的PHY label。
+ * 假設PCB無額外大Skew，MAC Delay已關閉，
+ * RTL8211F系列Driver依phy-mode啟用PHY Delay。
+ */</code></pre>
+<h3>案例B：MAC節點的Delay屬性（非可直接套用Patch）</h3><pre><code>&amp;mac0 {
+    status = "okay";
+    phy-mode = "rgmii-id";
+    phy-handle = &lt;&amp;phy0&gt;;
+    tx-internal-delay-ps = &lt;2000&gt;;
+    rx-internal-delay-ps = &lt;2000&gt;;
+};
+/* 僅示範屬性語法與單位：2000ps = 2ns。
+ * 必須確認MAC Driver真的讀取並負責Delay，
+ * 並確保PHY不會再加同方向Delay。
+ * 若Driver不支援協調，此例可能造成Double Delay。
+ */</code></pre>
+<div class="callout warn"><strong>BMC開發最重要的限制：</strong>Kernel定義了<code>tx-internal-delay-ps</code>與<code>rx-internal-delay-ps</code>，不代表任何MAC或PHY Driver都實作它。屬性放在哪個節點、是否支援任意ps、如何換算成Tap及上下限，都要核對該Driver Binding與程式。RTL8211F系列上游Driver有固定的TX/RX Delay Enable Register控制，不能假設支援任意ps調整。[4][7]</div>
+<h3>實際Trace Code流程</h3><pre><code># 在產品實際U-Boot及Linux source tree分別執行
+git rev-parse HEAD
+git grep -n 'tx-internal-delay-ps'
+git grep -n 'rx-internal-delay-ps'
+git grep -n 'RTL8211F_TX_DELAY'
+git grep -n 'RTL8211F_RX_DELAY'
+git grep -n 'aspeed,ast2700-mac'
+git grep -n 'rgmii-id' -- arch/arm64/boot/dts arch/arm/boot/dts</code></pre>
+<p>找到DTS → Binding → Property讀取 → Delay單位與Tap換算 → Register write → PHY Driver初始化。查看<code>rtl8211f_config_init</code>或版本對應函式；注意Linux Driver可能覆蓋Strap或U-Boot設定。新版Realtek程式已分拆路徑，舊版常見<code>drivers/net/phy/realtek.c</code>。</p>
+<h3>執行中的OpenBMC</h3><pre><code>uname -a
+cat /etc/os-release
+ip -br link
+ethtool -i eth0
+ethtool eth0
+readlink -f /sys/class/net/eth0/phydev
+readlink -f /sys/class/net/eth0/device/of_node
+# 若有dtc工具，可唯讀檢查實際生效DT
+dtc -I fs -O dts /sys/firmware/devicetree/base &gt; /tmp/running.dts
+grep -nE 'phy-mode|internal-delay-ps' /tmp/running.dts</code></pre>
+<p>若命令或路徑不存在，依產品kernel、映像的工具與sysfs拓撲調整。讀取實際Register應使用已驗證的Vendor工具或Driver debug介面，避免未確認地址直接寫SCU或PHY。</p>
+</section>
+<section id="debug"><span class="tag">Troubleshooting</span><h2>09　如何從現象走到Root Cause？</h2>
+<div class="scroll"><table><thead><tr><th>現象</th><th>優先檢查</th><th>證據</th></tr></thead><tbody><tr><td>MDIO讀不到PHY</td><td>Power、Reset、PHY Address、Pinmux、MDC/MDIO</td><td>PHY ID、MDC/MDIO波形</td></tr><tr><td>無Link</td><td>PHY媒體側、Cable、Switch、Auto-Negotiation</td><td>ethtool、PHY狀態、對端Link</td></tr><tr><td>100M正常、1G失敗</td><td>RGMII Timing、I/O電壓、SI、1000BASE-T線對與Cable</td><td>相同Topology下各速率、四組線對、Scope、Counters</td></tr><tr><td>Link Up但CRC/FCS錯誤</td><td>TX/RX Skew、PHY媒體SI、Driver/DMA</td><td>MAC及Switch Error Counter、雙向流量、波形</td></tr><tr><td>只有Redfish慢</td><td>先區分網路吞吐、CPU、HTTPS與服務</td><td>iperf3、CPU負載、API Latency</td></tr><tr><td>修改DTS沒影響</td><td>是否使用該DTB、Driver是否讀取、後續設定覆蓋</td><td>Running DT、boot/kernel commits、Register Readback</td></tr></tbody></table></div>
+<h3>硬體與Firmware共同驗證流程</h3><ol><li>鎖定Board Rev、SoC/PHY Part Number、FW版本、Bootloader、Kernel Commit與測試拓撲。</li><li>畫出TXC/TXD、RXC/RXD、PCB Skew與I/O電壓；核對PHY Strap、U-Boot SCU、Linux MAC/PHY設定。</li><li>建立測點與方向：MAC→PHY，在PHY端觀察TXC/TXD；PHY→MAC，在MAC端觀察RXC/RXD。探棒校正/Deskew，確認量測門檻與source/receiver Spec。</li><li>於1Gbps持續雙向流量下測每條Data及Control、Clock上升與下降緣、Setup/Hold、Duty、Jitter；內部Delay需再結合Register證據。</li><li>若調整Delay，分方向且一次只變一項；記錄每個合法Tap、Register、波形與Counter。不直接採用教學中的2000ps當結案值。</li><li>選擇餘裕充足且可重現的設定，完成10/100/1000（若產品支援）、冷/熱啟、Host開關、Switch reconnect、壓力與溫度/電壓驗證。</li></ol>
+<h3>流量與錯誤計數（測試網路）</h3><pre><code># BMC：確認實際port及速率，開始前保留Counters
+ethtool eth0
+ethtool -S eth0
+ip -s link show dev eth0
+dmesg | grep -Ei 'ftgmac|mdio|phy|link|eth'
+# Lab PC上執行：iperf3 -s
+# BMC上，替換為隔離Lab PC的實際IP
+iperf3 -c 192.0.2.10 -t 60
+iperf3 -c 192.0.2.10 -R -t 60
+# 如果版本支援，測雙向
+iperf3 -c 192.0.2.10 --bidir -t 60
+ethtool -S eth0
+ip -s link show dev eth0</code></pre><p>192.0.2.10是文件用示例位址，不是實際Lab IP。60秒只是快速篩檢；正式驗證時間、封包大小、Traffic、Pass Threshold由產品規格及SI/QA訂定。TCP可重傳並掩蔽錯誤；比較MAC與Switch計數器增加量、UDP丟包與電氣證據，且考慮BMC CPU/DMA上限。不要把iperf未達1Gbps直接判為RGMII失敗。</p>
+</section>
+<section id="review"><span class="tag">Review and sign-off</span><h2>10　BMC / EE / SI驗證Checklist</h2>
+<p>每項完成後勾選，進度只保留在本瀏覽器（若允許Local Storage）；未確認的項目不要當Pass。</p><div class="stat"><strong id="count">0 / 12 已完成</strong><button id="reset" type="button">重設</button></div><div class="progress"><i id="progress"></i></div>
+<div id="checks">
+<label class="check"><input type="checkbox">EE：確認MAC0與PHY型號、Board Rev、RGMII線路、I/O電壓及PHY Strap。</label>
+<label class="check"><input type="checkbox">EE/SI：提供TX/RX PCB trace length、Clock/Data相對Skew及測點。</label>
+<label class="check"><input type="checkbox">BMC：確認U-Boot、Kernel、實際DTB及MAC/PHY Driver版本。</label>
+<label class="check"><input type="checkbox">BMC：確認TX與RX各自的Delay owner、Tap範圍及實際Register。</label>
+<label class="check"><input type="checkbox">BMC：確認DTS屬性有被實作，並排除Missing/Double Delay及初始化覆蓋。</label>
+<label class="check"><input type="checkbox">SI：核對發送/接收規格與探棒Deskew、測量門檻。</label>
+<label class="check"><input type="checkbox">SI：1G雙方向全部Data/Control的Setup/Hold及Worst Case通過。</label>
+<label class="check"><input type="checkbox">BMC/QA：各支援速率、雙向流量、MAC/Switch error counters符合門檻。</label>
+<label class="check"><input type="checkbox">QA：多次Cold/Warm reboot、Host on/off及Link flap通過。</label>
+<label class="check"><input type="checkbox">SI/QA：具代表性的溫度、電壓及樣機抽測通過。</label>
+<label class="check"><input type="checkbox">BMC：修正Patch附Before/After Register值與Scope證據。</label>
+<label class="check"><input type="checkbox">Owner：Ticket附FW版本、測試報告、Pass criteria、責任分工與回歸結論。</label></div>
+<h3>Ticket回覆應包含的資料</h3><div class="scroll"><table><thead><tr><th>欄位</th><th>需要的證據</th></tr></thead><tbody><tr><td>Board / FW</td><td>Board Rev、SoC/PHY、FW tag、U-Boot/Kernel SHA</td></tr><tr><td>Before</td><td>TX/RX原始Timing、Clock/Data波形、Register值、DTS</td></tr><tr><td>Root Cause</td><td>哪個方向、哪個端負責Delay、為何設定不能滿足規格</td></tr><tr><td>Fix</td><td>修正節點或Driver、合法Delay值、Readback、Patch連結</td></tr><tr><td>After</td><td>同一測試條件的Setup/Hold worst case、Counters、PVT/回歸結果</td></tr></tbody></table></div>
+</section>
+<section id="quiz"><span class="tag">Knowledge check</span><h2>11　六題確認你真的理解了</h2>
+<details><summary>1. GMII與RGMII都用125MHz，為什麼RGMII只需4-bit？</summary><p>GMII每Cycle取樣一次8-bit；RGMII在上下緣各取4-bit，同樣每Cycle 8-bit。</p></details>
+<details><summary>2. 為什麼RGMII常說Delay約2ns？</summary><p>1Gbps時125MHz DDR的UI約4ns，理想取樣在資料區中央約2ns。實務仍須依Chip與Spec、Skew與Jitter計算。</p></details>
+<details><summary>3. MAC與PHY各設定2ns，會比較安全嗎？</summary><p>不一定。若同方向、同符號的有效Delay累加成4ns，取樣可能落到下一個資料邊界。先確認兩端機制及Owner。</p></details>
+<details><summary>4. 示波器在PHY輸入Pin看到Clock與Data同時切換，是否一定Fail？</summary><p>不一定。若接收端有Internal Delay，內部取樣緣可移動；要依該端規格判讀外部測點，並查Register及實際行為。</p></details>
+<details><summary>5. 已加入tx-internal-delay-ps但Scope沒有變化，可能原因？</summary><p>屬性放錯節點、Driver未讀取、超出支援Tap、實際DTB不是修改版、後續設定覆蓋，或Delay只作用於內部取樣。逐項Trace。</p></details>
+<details><summary>6. SGMII 100Mbps時，串列Clock會降為原本的十分之一嗎？</summary><p>典型SGMII的線速率仍是1.25Gb/s，低速模式靠資料重複適應速率。</p></details>
+</section>
+<section id="refs"><span class="tag">References</span><h2>12　原始參考資料與版本注意事項</h2><ol>
+<li><a href="https://www.ti.com/lit/ug/tidu832b/tidu832b.pdf">TI TIDU832B – Industrial Temp Dual-Port Gigabit Ethernet Reference Design</a>，MAC/PHY GMII、RGMII、SGMII介面。</li>
+<li><a href="https://www.ti.com/document-viewer/lit/html/SCEA139/GUID-71F5B923-E114-4A87-A6D5-0447669AA9B9">TI SCEA139 – RGMII Timing Specifications</a>，RGMII v1.3/v2.0 Timing表與圖。</li>
+<li><a href="https://docs.kernel.org/6.13/networking/phy.html">Linux Kernel PHY Abstraction Layer v6.13</a>，RGMII Delay及PHY mode。</li>
+<li><a href="https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/net/ethernet-controller.yaml">Linux ethernet-controller.yaml</a>，通用Binding。</li>
+<li><a href="https://lwn.net/Articles/1098657/">AST2700 ftgmac100 Linux upstream開發討論</a>，Bootloader Delay分工；屬於公開Patch討論，不代表產品版本。</li>
+<li><a href="https://mail-archive.com/u-boot%40lists.u-boot-project.org/msg10424.html">U-Boot AST2700 RGMII Delay Patch討論</a>，SCU與TX/RX Delay單位。</li>
+<li><a href="https://github.com/torvalds/linux/blob/master/drivers/net/phy/realtek/realtek_main.c">Linux Realtek PHY Driver</a>，RTL8211F系列Delay控制；版本差異與晶片相容性須核對。</li>
+<li><a href="https://www.ti.com/lit/ds/symlink/dp83tc812s-q1.pdf">TI DP83TC812x PHY Datasheet</a>，RMII/RGMII/SGMII電氣介面例子；非案例晶片的PHY規格。</li>
+</ol><p class="muted">查閱日期2026-12-30；上游master及Patch狀態可能變動，產品Release必須鎖定Commit與Vendor Datasheet。此教學未使用產品專用Register文件或實際產品量測報告，因此不提供臆測的Register地址、合法Tap值或最終修正結論。</p></section>
+<div class="foot">BMC Ethernet Engineering Tutorial · 2026-12-30 · 可離線閱讀</div></main></div>
+<script>
+(()=>{const ids=['mac','phy','pcb'],q=id=>document.getElementById(id);function update(){const v=ids.map(id=>Number(q(id).value));ids.forEach((id,i)=>q(id+'v').textContent=v[i]+' ps');const t=v.reduce((a,b)=>a+b,0)/1000;q('marker').style.left=Math.min(100,Math.max(0,t/4*100))+'%';q('total').textContent=t.toFixed(1)+'ns';q('margins').textContent=t>=0&&t<=4?t.toFixed(1)+' / '+(4-t).toFixed(1)+'ns':'超出UI';q('status').textContent=t<0||t>4?'超出目前資料UI':t>=1&&t<=3?'理想有效區內':'接近資料切換邊界';}ids.forEach(id=>q(id).addEventListener('input',update));document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{b.dataset.preset.split(',').forEach((v,i)=>q(ids[i]).value=v);update()}));update();
+const checks=[...document.querySelectorAll('#checks input')],key='bmc-ethernet-tutorial-checks-v1';try{const stored=JSON.parse(localStorage.getItem(key)||'[]');checks.forEach((c,i)=>c.checked=!!stored[i])}catch(e){}function save(){let n=checks.filter(c=>c.checked).length;q('count').textContent=n+' / '+checks.length+' 已完成';q('progress').style.width=n/checks.length*100+'%';try{localStorage.setItem(key,JSON.stringify(checks.map(c=>c.checked)))}catch(e){}}checks.forEach(c=>c.addEventListener('change',save));q('reset').addEventListener('click',()=>{checks.forEach(c=>c.checked=false);save()});save();document.querySelectorAll('pre').forEach(p=>{let b=document.createElement('button');b.type='button';b.className='copy';b.textContent='複製';b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(p.querySelector('code').textContent);b.textContent='已複製';setTimeout(()=>b.textContent='複製',1200)}catch(e){b.textContent='請手動選取複製'}});p.before(b)})})();
+</script></body></html>
