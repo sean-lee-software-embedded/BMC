@@ -6,6 +6,7 @@ A growing tutorial collection for BMC firmware, hardware components and AI serve
 
 - [I²C MUX in BMC](hardware_component/i2c_mux/index.html): hardware topology, channel switching, Linux I²C adapters, Device Tree, OpenBMC, MCTP/PLDM, troubleshooting and review.
 - [GPIO Expander in BMC](hardware_component/gpio_expander/index.html): GPIO register lab, interrupt, Linux gpiochip, Device Tree, OpenBMC presence flow and troubleshooting.
+- [Ethernet MAC–PHY in BMC](networking/ethernet_mac_phy/index.html): GMII, RMII, RGMII, SGMII, interactive timing lab, AST2700/OpenBMC bring-up and verification.
 
 Open [index.html](index.html) in a browser for the knowledge portal.
 
